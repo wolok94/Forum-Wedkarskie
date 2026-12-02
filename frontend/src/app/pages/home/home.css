@@ -1,0 +1,19 @@
+.site-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; padding: 1rem 2rem; background: #0b5c7a; color: #fff; }
+.site-header h1 { margin: 0; font-size: 1.4rem; }
+.site-header nav a { color: #fff; margin-left: 1rem; text-decoration: none; }
+.site-header .btn { background: #fff; color: #0b5c7a; padding: 0.35rem 0.8rem; border-radius: 6px; }
+.container { max-width: 1000px; margin: 0 auto; padding: 1.5rem; }
+.hero { text-align: center; padding: 2rem 0; }
+.search { display: flex; gap: 0.5rem; max-width: 520px; margin: 1rem auto 0; }
+.search input { flex: 1; padding: 0.6rem 0.8rem; border: 1px solid #ccc; border-radius: 6px; }
+.search button { padding: 0.6rem 1.1rem; border: 0; border-radius: 6px; background: #0b5c7a; color: #fff; cursor: pointer; }
+.layout { display: grid; grid-template-columns: 1fr 240px; gap: 1.5rem; }
+.post-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+.post-card h3 { margin: 0.5rem 0; }
+.category { background: #e3f2f7; color: #0b5c7a; padding: 0.15rem 0.6rem; border-radius: 12px; font-size: 0.8rem; }
+.post-card footer { display: flex; flex-wrap: wrap; gap: 1rem; color: #666; font-size: 0.85rem; margin-top: 0.75rem; }
+.sidebar { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 1rem; align-self: start; }
+.sidebar ul { list-style: none; margin: 0; padding: 0; }
+.sidebar li { padding: 0.4rem 0; border-bottom: 1px solid #f0f0f0; cursor: pointer; }
+.site-footer { text-align: center; color: #777; padding: 2rem 0; }
+@media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
