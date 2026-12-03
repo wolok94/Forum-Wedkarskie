@@ -14,6 +14,14 @@ builder.Services.AddDbContext<ForumDbContext>(o =>
 
 var app = builder.Build();
 
+// This thing uses the /Data/DatabaseSeeder.cs class in order to fill the database with test data.
+using (var scope = app.Services.CreateScope()){
+    var db = scope.ServiceProvider.GetRequiredService<ForumDbContext>();
+    db.Database.Migrate();
+    if (app.Environment.IsDevelopment())
+        await DatabaseSeeder.SeedAsync(db);
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
