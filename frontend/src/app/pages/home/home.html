@@ -1,10 +1,14 @@
 <header class="site-header">
-  <h1><img src="/forum-wedkarskie-2.svg" alt="Forum Wędkarskie" class="site-logo"> Forum wędkarskie</h1>
+  <h1>
+    <img src="/forum-wedkarskie-2.svg" alt="Forum Wędkarskie" class="site-logo">
+    Forum wędkarskie
+  </h1>
+
   <nav>
-    <a href="#">Strona główna</a>
+    <a routerLink="/">Strona główna</a>
     <a href="#">Rankingi</a>
-    <a href="#">Zaloguj</a>
-    <a href="#" class="btn">Zarejestruj</a>
+    <a routerLink="/login">Zaloguj</a>
+    <a routerLink="/register" class="btn">Zarejestruj</a>
   </nav>
 </header>
 
@@ -12,8 +16,12 @@
   <section class="hero">
     <h2>Witaj na forum wędkarskim</h2>
     <p>Rozmawiaj, pytaj o porady i rozpoznawaj ryby razem z innymi wędkarzami.</p>
+
     <div class="search">
-      <input type="search" placeholder="Szukaj tematów, np. szczupak, przynęta…" />
+      <input
+        type="search"
+        placeholder="Szukaj tematów, np. szczupak, przynęta…"
+      />
       <button type="button">Szukaj</button>
     </div>
   </section>
@@ -21,32 +29,39 @@
   <div class="layout">
     <section class="posts">
       <h2>Najnowsze tematy</h2>
+
       @for (post of posts; track post.id) {
-        <article class="post-card">
-          <span class="category">{{ post.category }}</span>
-          <h3>{{ post.title }}</h3>
-          <p>{{ post.excerpt }}</p>
-          <footer>
-            <span>👤 {{ post.author }}</span>
-            <span>📅 {{ post.date }}</span>
-            <span>💬 {{ post.comments }}</span>
-            <span>⭐ {{ post.rating }}</span>
-          </footer>
-        </article>
+      <article class="post-card">
+        <span class="category">{{ post.category }}</span>
+
+        <h3>{{ post.title }}</h3>
+
+        <p>{{ post.excerpt }}</p>
+
+        <footer>
+          <span>👤 {{ post.author }}</span>
+          <span>📅 {{ post.date }}</span>
+          <span>💬 {{ post.comments }}</span>
+          <span>⭐ {{ post.rating }}</span>
+        </footer>
+      </article>
       } @empty {
-        <p>Brak tematów do wyświetlenia.</p>
+      <p>Brak tematów do wyświetlenia.</p>
       }
     </section>
 
     <aside class="sidebar">
       <h2>Kategorie</h2>
+
       <ul>
         @for (category of categories; track category) {
-          <li>{{ category }}</li>
+        <li>{{ category }}</li>
         }
       </ul>
     </aside>
   </div>
 </main>
 
-<footer class="site-footer">© 2026 Forum wędkarskie</footer>
+<footer class="site-footer">
+  © 2026 Forum wędkarskie
+</footer>
