@@ -1,5 +1,6 @@
 using backend.Data;
 using Microsoft.EntityFrameworkCore;
+using backend.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,6 +12,9 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<ForumDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("ForumConnectionString")));
+
+builder.Services.AddAppAuthentication(builder.Configuration);
+builder.Services.AddAppAuthorization();
 
 var app = builder.Build();
 
@@ -30,6 +34,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthorization();
+
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
