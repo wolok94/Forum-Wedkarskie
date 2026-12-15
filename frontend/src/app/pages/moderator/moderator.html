@@ -1,0 +1,72 @@
+﻿<main class="container">
+  <h1>Panel moderatora</h1>
+
+  <div class="toolbar">
+    <input type="search" placeholder="Szukaj użytkownika…" [(ngModel)]="search" (keyup.enter)="load()" />
+    <button type="button" (click)="load()">Szukaj</button>
+  </div>
+
+  @if (error()) { <p class="error">{{ error() }}</p> }
+
+  <table>
+    <thead>
+      <tr><th>Użytkownik</th><th>Rola</th><th>Posty</th><th>Status</th><th>Akcje</th></tr>
+    </thead>
+    <tbody>
+      @for (u of users(); track u.id) {
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{{ u.role }}</td>
+          <td>{{ u.postCount }}</td>
+          <td>
+            @if (u.isBanned) { <span class="badge ban">Zbanowany</span> }
+            @if (u.isMuted) { <span class="badge mute">Wyciszony</span> }
+            @if (!u.isBanned && !u.isMuted) { <span class="badge ok">Aktywny</span> }
+          </td>
+          <td class="actions">
+            @if (u.role === 'user') {
+              <button type="button" (click)="open(u, 'Mute')">Wycisz</button>
+              <button type="button" class="danger" (click)="open(u, 'Ban')">Zbanuj</button>
+            }
+            @for (s of u.activeSanctions; track s.id) {
+              <button type="button" class="link" (click)="revoke(s.id)">
+                Cofnij {{ s.kind === 'Ban' ? 'ban' : 'wyciszenie' }}
+              </button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="5">Brak użytkowników.</td></tr>
+      }
+    </tbody>
+  </table>
+</main>
+
+@if (selected(); as user) {
+  <div class="overlay">
+    <form class="dialog" (ngSubmit)="submit()">
+      <h2>{{ kind() === 'Ban' ? 'Zbanuj' : 'Wycisz' }}: {{ user.username }}</h2>
+
+      <label>Typ
+        <select name="type" [(ngModel)]="typeId">
+          @for (t of kindTypes(); track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+        </select>
+      </label>
+
+      <label>Powód
+        <textarea name="reason" rows="3" maxlength="500" required [(ngModel)]="reason"></textarea>
+      </label>
+
+      <label>Własny czas w minutach (opcjonalnie)
+        <input name="duration" type="number" min="1" [(ngModel)]="duration" />
+      </label>
+
+      @if (error()) { <p class="error">{{ error() }}</p> }
+
+      <div class="dialog-actions">
+        <button type="button" (click)="cancel()">Anuluj</button>
+        <button type="submit" class="danger">Zatwierdź</button>
+      </div>
+    </form>
+  </div>
+}

@@ -1,0 +1,19 @@
+﻿.container { max-width: 1000px; margin: 0 auto; padding: 1.5rem; }
+.toolbar { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.toolbar input { flex: 1; padding: 0.5rem 0.75rem; border: 1px solid #ccc; border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid #e5e5e5; }
+button { padding: 0.35rem 0.8rem; border: 0; border-radius: 6px; background: #0b5c7a; color: #fff; cursor: pointer; }
+button.danger { background: #b3261e; }
+button.link { background: none; color: #0b5c7a; text-decoration: underline; }
+.actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.badge { padding: 0.15rem 0.6rem; border-radius: 12px; font-size: 0.8rem; }
+.badge.ok { background: #e6f4ea; color: #1e6b34; }
+.badge.mute { background: #fff4d6; color: #8a6100; }
+.badge.ban { background: #fde7e7; color: #b3261e; }
+.error { color: #b3261e; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: grid; place-items: center; }
+.dialog { background: #fff; padding: 1.5rem; border-radius: 8px; width: min(420px, 90vw); display: grid; gap: 0.75rem; }
+.dialog label { display: grid; gap: 0.25rem; }
+.dialog input, .dialog select, .dialog textarea { padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
