@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 interface Post {
   id: number;
@@ -19,6 +19,24 @@ interface Post {
   styleUrl: './home.css',
 })
 export class Home {
+  constructor(private router: Router) {}
+
+  get isModerator(): boolean {
+    const role = localStorage.getItem('role');
+    return role === 'moderator' || role === 'admin';
+  }
+
+  get isLoggedIn(): boolean {
+    return !!localStorage.getItem('accessToken');
+  }
+
+  logout() {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('role');
+    localStorage.removeItem('username');
+    this.router.navigateByUrl('/login');
+  }
+
   categories = [
     'Wszystkie',
     'Porady',

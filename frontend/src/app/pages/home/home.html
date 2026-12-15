@@ -7,8 +7,9 @@
   <nav>
     <a routerLink="/">Strona główna</a>
     <a href="#">Rankingi</a>
-    <a routerLink="/login">Zaloguj</a>
-    <a routerLink="/register" class="btn">Zarejestruj</a>
+    @if (isModerator) { <a routerLink="/moderator">Panel moderatora</a> }
+    @if (isLoggedIn) { <a href="#" class="btn" (click)="logout(); $event.preventDefault()">Wyloguj</a> } @else { <a routerLink="/login">Zaloguj</a>  }
+    
   </nav>
 </header>
 

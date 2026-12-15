@@ -1,4 +1,4 @@
-﻿import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ModerationService, ModerationUser, SanctionType } from './moderation.service';
 
@@ -9,6 +9,13 @@ import { ModerationService, ModerationUser, SanctionType } from './moderation.se
   styleUrl: './moderator.css',
 })
 export class Moderator {
+  logout() {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('role');
+    localStorage.removeItem('username');
+    window.location.href = '/login';
+  }
+
   private api = inject(ModerationService);
 
   users = signal<ModerationUser[]>([]);
