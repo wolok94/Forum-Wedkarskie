@@ -1,4 +1,4 @@
-﻿    using backend.Authorization;
+    using backend.Authorization;
     using backend.Data;
     using backend.DTOs.Auth;
     using backend.Entities;
@@ -8,6 +8,7 @@
     using global::backend.Entities;
     using global::backend.Services.Interfaces;
     using Microsoft.EntityFrameworkCore;
+using backend.Entities.Enums;
 
     namespace backend.Services;
 
@@ -68,6 +69,20 @@
 
             if (user is null || !passwordOk)
                 return new AuthResult(false, Error: "Nieprawidłowy login lub hasło.");   // jeden komunikat dla obu przypadków
+
+            var now = DateTime.UtcNow;
+            var bans = await db.UserSanctions.Active(now)
+                .Where(s => s.UserId == user.Id && s.SanctionType.Kind == SanctionKind.Ban)
+                .Select(s => s.ExpiresAt)
+                .ToListAsync();
+
+            if (bans.Count > 0)
+            {
+                var msg = bans.Any(e => e is null)
+                    ? "Konto zostało zablokowane na stałe."
+                    : $"Konto jest zablokowane do {bans.Max()!.Value:yyyy-MM-dd HH:mm} UTC.";
+                return new AuthResult(false, Error: msg);
+            }
 
             return new AuthResult(true, CreateResponse(user.Id, user.Username, user.RoleName));
         }

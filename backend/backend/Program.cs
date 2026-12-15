@@ -41,6 +41,9 @@ builder.Services.AddAppAuthorization();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
+    p.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
+
 var app = builder.Build();
 
 // This thing uses the /Data/DatabaseSeeder.cs class in order to fill the database with test data.
@@ -60,6 +63,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("Frontend");
 
 app.UseAuthentication();
 app.UseAuthorization();
