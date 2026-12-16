@@ -2,28 +2,44 @@
   <div class="auth-card">
     <h1>Rejestracja</h1>
 
-    <form>
+    <form (ngSubmit)="submit()">
       <input
         type="text"
+        name="username"
         placeholder="Nazwa użytkownika"
+        [(ngModel)]="username"
+        required
       >
 
       <input
         type="email"
+        name="email"
         placeholder="Adres e-mail"
+        [(ngModel)]="email"
+        required
       >
 
       <input
         type="password"
+        name="password"
         placeholder="Hasło"
+        [(ngModel)]="password"
+        required
       >
 
       <input
         type="password"
+        name="confirmPassword"
         placeholder="Powtórz hasło"
+        [(ngModel)]="confirmPassword"
+        required
       >
 
-      <button type="submit">
+      @for (err of errors(); track err) {
+        <p style="color:#c62828">{{ err }}</p>
+      }
+
+      <button type="submit" [disabled]="loading()">
         Utwórz konto
       </button>
     </form>
