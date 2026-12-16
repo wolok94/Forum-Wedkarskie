@@ -1,0 +1,196 @@
+.post-container {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 30px;
+}
+
+.post-header {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+}
+
+.post-header h1 {
+    margin: 15px 0;
+}
+
+.category {
+    display: inline-block;
+    background: #e3f2f7;
+    color: #0b5c7a;
+    padding: 5px 12px;
+    border-radius: 999px;
+}
+
+.meta {
+    display: flex;
+    gap: 16px;
+    color: #666;
+}
+
+.post-content {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    line-height: 1.7;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+}
+
+.comments-section {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+}
+
+.comment {
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 15px;
+}
+
+.add-comment {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+}
+
+textarea {
+    width: 100%;
+    box-sizing: border-box;
+    margin: 15px 0;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    resize: vertical;
+}
+
+button {
+    background: #0b5c7a;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #08475f;
+}
+.back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: #0b5c7a;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.post-body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.comment-date {
+    display: block;
+    margin-top: 5px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.comment p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.login-btn {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 12px 20px;
+    background: #0b5c7a;
+    color: white;
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.login-btn:hover {
+    background: #08475f;
+}
+
+.error-message {
+    padding: 12px;
+    color: #b91c1c;
+    background: #fee2e2;
+    border-radius: 8px;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .post-container {
+        margin: 16px auto;
+        padding: 16px;
+    }
+
+    .post-header,
+    .post-content,
+    .comments-section,
+    .add-comment {
+        padding: 18px;
+    }
+
+    .meta {
+        flex-wrap: wrap;
+    }
+}
+/* AWATAR AUTORA POSTA */
+
+.author-info {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.author-info app-user-avatar {
+    flex-shrink: 0;
+}
+
+/* AWATAR AUTORA KOMENTARZA */
+
+.comment-author {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.comment-author app-user-avatar {
+    flex-shrink: 0;
+}
+
+.comment-author-data {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.comment-author-data strong {
+    font-size: 14px;
+    color: #0f172a;
+}
+
+.comment-date {
+    font-size: 12px;
+    color: #64748b;
+}

@@ -1,0 +1,182 @@
+
+<div class="post-container">
+
+  <a routerLink="/" class="back-link">
+    ← Powrót do forum
+  </a>
+
+  @if (loading) {
+    <p>Ładowanie posta...</p>
+  }
+
+  @if (error) {
+    <p class="error-message">{{ error }}</p>
+  }
+
+  @if (post) {
+
+    <!-- NAGŁÓWEK POSTA -->
+
+    <div class="post-header">
+
+      <span class="category">
+        {{ post.category }}
+      </span>
+
+      <h1>{{ post.title }}</h1>
+
+      <div class="meta">
+
+        <!-- AWATAR AUTORA POSTA -->
+
+        <span class="author-info">
+
+          <app-user-avatar
+            [userId]="post.authorId"
+            [avatarFilename]="post.authorAvatarFilename"
+            [size]="32"
+          />
+
+          <span>{{ post.author }}</span>
+
+        </span>
+
+        <span>
+          📅 {{ formatDate(post.createdAt) }}
+        </span>
+
+        <span>
+          ⭐ {{ post.rating }}
+        </span>
+
+      </div>
+
+    </div>
+
+    <!-- TREŚĆ POSTA -->
+
+    <div class="post-content">
+
+      <p class="post-body">
+        {{ post.content }}
+      </p>
+
+    </div>
+
+    <!-- KOMENTARZE -->
+
+    <section class="comments-section">
+
+      <h2>
+        Komentarze ({{ post.comments }})
+      </h2>
+
+      @if (loadingComments) {
+        <p>Ładowanie komentarzy...</p>
+      }
+
+      @if (commentError && !submitting) {
+        <p class="error-message">
+          {{ commentError }}
+        </p>
+      }
+
+      @if (!loadingComments) {
+
+        @for (comment of comments; track comment.id) {
+
+          <div class="comment">
+
+            <!-- AUTOR KOMENTARZA -->
+
+            <div class="comment-author">
+
+              <app-user-avatar
+                [userId]="comment.authorId"
+                [avatarFilename]="comment.authorAvatarFilename"
+                [size]="32"
+              />
+
+              <div class="comment-author-data">
+
+                <strong>
+                  {{ comment.author }}
+                </strong>
+
+                <span class="comment-date">
+                  {{ formatDate(comment.createdAt) }}
+                </span>
+
+              </div>
+
+            </div>
+
+            <!-- TREŚĆ KOMENTARZA -->
+
+            <p>{{ comment.content }}</p>
+
+          </div>
+
+        } @empty {
+
+          <p>Brak komentarzy. Bądź pierwszy!</p>
+
+        }
+      }
+
+    </section>
+
+    <!-- DODAWANIE KOMENTARZA -->
+
+    <section class="add-comment">
+
+      <h2>Dodaj komentarz</h2>
+
+      @if (post.isLocked) {
+
+        <p>
+          Komentowanie tego tematu zostało zablokowane.
+        </p>
+
+      } @else if (isLoggedIn) {
+
+        <form (ngSubmit)="addComment()">
+
+          <textarea
+            name="comment"
+            [(ngModel)]="newComment"
+            rows="5"
+            placeholder="Napisz komentarz..."
+            required
+          ></textarea>
+
+          @if (commentError) {
+            <p class="error-message">
+              {{ commentError }}
+            </p>
+          }
+
+          <button
+            type="submit"
+            [disabled]="submitting"
+          >
+            {{ submitting ? 'Dodawanie...' : 'Dodaj komentarz' }}
+          </button>
+
+        </form>
+
+      } @else {
+
+        <p>
+          Aby dodać komentarz, musisz się zalogować.
+        </p>
+
+        <a routerLink="/login" class="login-btn">
+          Zaloguj się
+        </a>
+      }
+
+    </section>
+  }
+
+</div>

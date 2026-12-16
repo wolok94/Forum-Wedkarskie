@@ -1,0 +1,241 @@
+
+<main class="profile-container">
+
+  <div class="page-heading">
+    <h1>Panel użytkownika</h1>
+    <p>Zarządzaj kontem i przeglądaj swoją aktywność.</p>
+  </div>
+
+  <!-- KOMUNIKATY NIEZALEŻNE OD PROFILU -->
+
+  @if (error) {
+    <div class="error-message">
+      {{ error }}
+    </div>
+  }
+
+  @if (success) {
+    <div class="success-message">
+      ✅ {{ success }}
+    </div>
+  }
+
+  @if (loading) {
+
+    <section class="profile-card">
+      <p>Ładowanie profilu...</p>
+    </section>
+
+  } @else if (!profile) {
+
+    <section class="profile-card">
+      <p>Nie udało się wyświetlić danych konta.</p>
+      <button type="button" (click)="loadProfile()">
+        Spróbuj ponownie
+      </button>
+    </section>
+
+  } @else {
+
+    <!-- INFORMACJE O UŻYTKOWNIKU -->
+
+    <section class="profile-card">
+
+      <div class="profile-header">
+
+        <div class="avatar">
+          @if (profile.avatarFilename) {
+            <img
+              [src]="avatarUrl"
+              alt="Awatar użytkownika"
+            >
+          } @else {
+            <span>👤</span>
+          }
+        </div>
+
+        <div class="profile-info">
+          <h2>{{ profile.username }}</h2>
+          <p>
+            {{ profile.bio || 'Nie dodano jeszcze opisu profilu.' }}
+          </p>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- EDYCJA PROFILU -->
+
+    <section class="profile-card">
+
+      <h2>✏️ Edycja profilu</h2>
+
+      <form (ngSubmit)="saveProfile()">
+
+        <label for="username">Nick użytkownika</label>
+
+        <input
+          id="username"
+          type="text"
+          name="username"
+          [(ngModel)]="username"
+          minlength="3"
+          maxlength="30"
+          required
+        >
+
+        <label for="bio">Opis profilu</label>
+
+        <textarea
+          id="bio"
+          name="bio"
+          [(ngModel)]="bio"
+          rows="5"
+          maxlength="500"
+          placeholder="Napisz kilka słów o sobie..."
+        ></textarea>
+
+        <p class="character-count">
+          {{ bio.length }} / 500 znaków
+        </p>
+
+        <button type="submit" [disabled]="saving">
+          {{ saving ? 'Zapisywanie...' : 'Zapisz zmiany' }}
+        </button>
+
+      </form>
+
+    </section>
+
+    <!-- ZDJĘCIE PROFILOWE -->
+
+    <section class="profile-card">
+
+      <h2>🖼️ Zdjęcie profilowe</h2>
+
+      <p class="section-description">
+        Wybierz zdjęcie JPG, PNG lub WebP o rozmiarze do 2 MB.
+      </p>
+
+      <div class="avatar-upload">
+
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          (change)="onFileSelected($event)"
+        >
+
+        <button
+          type="button"
+          [disabled]="!selectedFile || uploading"
+          (click)="uploadAvatar()"
+        >
+          {{ uploading ? 'Przesyłanie...' : 'Zmień awatar' }}
+        </button>
+
+      </div>
+
+      @if (selectedFile) {
+        <p class="selected-file">
+          Wybrano: {{ selectedFile.name }}
+        </p>
+      }
+
+    </section>
+
+    <!-- HISTORIA AKTYWNOŚCI -->
+
+    <section class="profile-card">
+
+      <h2>📜 Historia aktywności</h2>
+
+      <div class="activity-grid">
+
+        <div class="activity-section">
+
+          <h3>Moje posty ({{ posts.length }})</h3>
+
+          @if (postsError) {
+            <p class="error-message">{{ postsError }}</p>
+          }
+
+          @if (loadingPosts) {
+            <p>Ładowanie postów...</p>
+          } @else if (!postsError) {
+
+            @for (post of posts; track post.id) {
+
+              <article class="activity-item">
+
+                <span class="activity-category">
+                  {{ post.category }}
+                </span>
+
+                <h4>
+                  <a [routerLink]="['/post', post.id]">
+                    {{ post.title }}
+                  </a>
+                </h4>
+
+                <small>
+                  📅 {{ formatDate(post.createdAt) }}
+                </small>
+
+              </article>
+
+            } @empty {
+              <p>Nie utworzyłeś jeszcze żadnego posta.</p>
+            }
+
+          }
+
+        </div>
+
+        <div class="activity-section">
+
+          <h3>Moje komentarze ({{ comments.length }})</h3>
+
+          @if (commentsError) {
+            <p class="error-message">{{ commentsError }}</p>
+          }
+
+          @if (loadingComments) {
+            <p>Ładowanie komentarzy...</p>
+          } @else if (!commentsError) {
+
+            @for (comment of comments; track comment.id) {
+
+              <article class="activity-item">
+
+                <h4>
+                  <a [routerLink]="['/post', comment.postId]">
+                    {{ comment.postTitle }}
+                  </a>
+                </h4>
+
+                <p class="comment-content">
+                  {{ comment.content }}
+                </p>
+
+                <small>
+                  📅 {{ formatDate(comment.createdAt) }}
+                </small>
+
+              </article>
+
+            } @empty {
+              <p>Nie dodałeś jeszcze żadnego komentarza.</p>
+            }
+
+          }
+
+        </div>
+
+      </div>
+
+    </section>
+
+  }
+
+</main>

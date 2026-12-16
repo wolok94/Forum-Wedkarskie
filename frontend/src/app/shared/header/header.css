@@ -1,0 +1,118 @@
+:host {
+    display: block;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 16px 32px;
+    background: #0b5c7a;
+    color: white;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: white;
+    text-decoration: none;
+    font-size: 1.8rem;
+    font-weight: bold;
+}
+
+.site-logo {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+nav a:hover {
+    opacity: 0.8;
+}
+
+.profile-link {
+    background: rgba(255,255,255,0.15);
+    padding: 10px 14px;
+    border-radius: 8px;
+}
+
+.profile-link:hover {
+    background: rgba(255,255,255,0.25);
+}
+
+.logout-btn,
+.register-btn {
+    background: #16a34a;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    cursor: pointer;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.logout-btn:hover,
+.register-btn:hover {
+    background: #15803d;
+}
+
+@media (max-width: 768px) {
+
+    .site-header {
+        flex-direction: column;
+        padding: 16px;
+    }
+
+    .brand {
+        font-size: 1.4rem;
+    }
+
+    nav {
+        justify-content: center;
+        gap: 12px;
+    }
+}
+
+
+.profile-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.header-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.header-avatar-fallback {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}

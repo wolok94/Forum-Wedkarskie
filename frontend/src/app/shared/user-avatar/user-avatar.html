@@ -1,0 +1,23 @@
+<span
+  class="avatar"
+  [style.width.px]="size"
+  [style.height.px]="size"
+>
+
+  @if (hasAvatar) {
+
+    <img
+      [src]="avatarUrl"
+      alt="Awatar użytkownika"
+      (error)="onImageError()"
+    >
+
+  } @else {
+
+    <span class="default-avatar">
+      👤
+    </span>
+
+  }
+
+</span>

@@ -1,0 +1,98 @@
+import { Component, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+
+import {
+  ForumService,
+  ForumCategory
+} from '../../core/forum.service';
+
+@Component({
+  selector: 'app-create-post',
+  standalone: true,
+  imports: [FormsModule, RouterLink],
+  templateUrl: './create-post.html',
+  styleUrl: './create-post.css'
+})
+export class CreatePost implements OnInit {
+
+  title = '';
+  content = '';
+  categoryId = '';
+
+  categories: ForumCategory[] = [];
+
+  loading = false;
+  loadingCategories = true;
+  error = '';
+
+  constructor(
+    private forumService: ForumService,
+    private router: Router
+  ) {}
+
+  ngOnInit(): void {
+    if (!localStorage.getItem('accessToken')) {
+      this.router.navigateByUrl('/login');
+      return;
+    }
+
+    this.forumService.getCategories().subscribe({
+      next: categories => {
+        this.categories = categories;
+        this.loadingCategories = false;
+      },
+      error: () => {
+        this.loadingCategories = false;
+        this.error = 'Nie udało się pobrać kategorii.';
+      }
+    });
+  }
+
+  submit(): void {
+    this.error = '';
+
+    const title = this.title.trim();
+    const content = this.content.trim();
+
+    if (!title || !content || !this.categoryId) {
+      this.error = 'Wypełnij wszystkie pola.';
+      return;
+    }
+
+    if (title.length > 200) {
+      this.error = 'Tytuł nie może przekraczać 200 znaków.';
+      return;
+    }
+
+    if (!this.categories.some(c => c.id === this.categoryId)) {
+      this.error = 'Wybierz prawidłową kategorię.';
+      return;
+    }
+
+    this.loading = true;
+
+    this.forumService.createPost({
+      title,
+      content,
+      categoryId: this.categoryId
+    }).subscribe({
+      next: response => {
+        this.loading = false;
+
+        this.router.navigate(['/post', response.id]);
+      },
+      error: err => {
+        this.loading = false;
+
+        if (err.status === 401) {
+          this.error = 'Sesja wygasła. Zaloguj się ponownie.';
+        } else {
+          this.error =
+            err.error?.message ||
+            'Nie udało się utworzyć posta.';
+        }
+      }
+    });
+  }
+}

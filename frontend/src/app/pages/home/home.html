@@ -1,67 +1,263 @@
-<header class="site-header">
-  <h1>
-    <img src="/forum-wedkarskie-2.svg" alt="Forum Wędkarskie" class="site-logo">
-    Forum wędkarskie
-  </h1>
-
-  <nav>
-    <a routerLink="/">Strona główna</a>
-    <a href="#">Rankingi</a>
-    @if (isModerator) { <a routerLink="/moderator">Panel moderatora</a> }
-    @if (isLoggedIn) { <a href="#" class="btn" (click)="logout(); $event.preventDefault()">Wyloguj</a> } @else { <a routerLink="/login">Zaloguj</a> <a routerLink="/register" class="btn">Zarejestruj</a> }
-    
-  </nav>
-</header>
 
 <main class="container">
+
+  <!-- SEKCJA POWITALNA -->
+
   <section class="hero">
+
     <h2>Witaj na forum wędkarskim</h2>
-    <p>Rozmawiaj, pytaj o porady i rozpoznawaj ryby razem z innymi wędkarzami.</p>
+
+    <p>
+      Rozmawiaj, pytaj o porady i rozpoznawaj ryby
+      razem z innymi wędkarzami.
+    </p>
 
     <div class="search">
+
       <input
+        #searchInput
         type="search"
         placeholder="Szukaj tematów, np. szczupak, przynęta…"
-      />
-      <button type="button">Szukaj</button>
+        (input)="search(searchInput.value)"
+      >
+
+      <button
+        type="button"
+        (click)="search(searchInput.value)"
+      >
+        Szukaj
+      </button>
+
     </div>
+
   </section>
 
+  <!-- GŁÓWNY UKŁAD -->
+
   <div class="layout">
+
+    <!-- LISTA POSTÓW -->
+
     <section class="posts">
-      <h2>Najnowsze tematy</h2>
 
-      @for (post of posts; track post.id) {
-      <article class="post-card">
-        <span class="category">{{ post.category }}</span>
+      <div class="posts-header">
 
-        <h3>{{ post.title }}</h3>
+        <h2>Najnowsze tematy</h2>
 
-        <p>{{ post.excerpt }}</p>
+        @if (isLoggedIn) {
 
-        <footer>
-          <span>👤 {{ post.author }}</span>
-          <span>📅 {{ post.date }}</span>
-          <span>💬 {{ post.comments }}</span>
-          <span>⭐ {{ post.rating }}</span>
-        </footer>
-      </article>
-      } @empty {
-      <p>Brak tematów do wyświetlenia.</p>
+          <a
+            routerLink="/post/create"
+            class="create-post-btn"
+          >
+            + Nowy temat
+          </a>
+
+        } @else {
+
+          <a
+            routerLink="/login"
+            class="create-post-btn"
+          >
+            + Nowy temat
+          </a>
+
+        }
+
+      </div>
+
+      <!-- ŁADOWANIE POSTÓW -->
+
+      @if (loading) {
+
+        <p class="loading-message">
+          Ładowanie postów...
+        </p>
+
       }
+
+      <!-- BŁĄD -->
+
+      @if (error) {
+
+        <p class="error-message">
+          {{ error }}
+        </p>
+
+      }
+
+      <!-- POSTY -->
+
+      @if (!loading && !error) {
+
+        @for (post of filteredPosts; track post.id) {
+
+          <article class="post-card">
+
+            <!-- KATEGORIA I STATUS -->
+
+            <div class="post-tags">
+
+              <span class="category">
+                {{ post.category }}
+              </span>
+
+              @if (post.isPinned) {
+
+                <span class="pinned">
+                  📌 Przypięty
+                </span>
+
+              }
+
+              @if (post.isLocked) {
+
+                <span class="locked">
+                  🔒 Zamknięty
+                </span>
+
+              }
+
+            </div>
+
+            <!-- TYTUŁ -->
+
+            <h3>
+
+              <a
+                [routerLink]="['/post', post.id]"
+                class="post-link"
+              >
+                {{ post.title }}
+              </a>
+
+            </h3>
+
+            <!-- FRAGMENT TREŚCI -->
+
+            <p class="post-excerpt">
+              {{ getExcerpt(post.content) }}
+            </p>
+
+            <!-- STOPKA POSTA -->
+
+            <footer class="post-meta">
+
+              <!-- AWATAR I AUTOR -->
+
+              <span class="author-info">
+
+                <app-user-avatar
+                  [userId]="post.authorId"
+                  [avatarFilename]="post.authorAvatarFilename"
+                  [size]="30"
+                />
+
+                <span class="author-name">
+                  {{ post.author }}
+                </span>
+
+              </span>
+
+              <!-- DATA -->
+
+              <span class="meta-item">
+                📅 {{ formatDate(post.createdAt) }}
+              </span>
+
+              <!-- KOMENTARZE -->
+
+              <span class="meta-item">
+                💬 {{ post.comments }}
+              </span>
+
+              <!-- OCENA -->
+
+              <span class="meta-item">
+                ⭐ {{ post.rating }}
+              </span>
+
+            </footer>
+
+          </article>
+
+        } @empty {
+
+          <div class="empty-state">
+
+            <p>Brak tematów do wyświetlenia.</p>
+
+          </div>
+
+        }
+
+      }
+
     </section>
 
+    <!-- PANEL KATEGORII -->
+
     <aside class="sidebar">
+
       <h2>Kategorie</h2>
 
+      @if (loadingCategories) {
+
+        <p>Ładowanie kategorii...</p>
+
+      }
+
+      @if (categoriesError) {
+
+        <p class="error-message">
+          {{ categoriesError }}
+        </p>
+
+      }
+
       <ul>
-        @for (category of categories; track category) {
-        <li>{{ category }}</li>
+
+        <!-- WSZYSTKIE KATEGORIE -->
+
+        <li>
+
+          <button
+            type="button"
+            (click)="selectCategory('')"
+            [class.active-category]="selectedCategory === ''"
+          >
+            Wszystkie
+          </button>
+
+        </li>
+
+        <!-- LISTA KATEGORII -->
+
+        @for (category of categories; track category.id) {
+
+          <li>
+
+            <button
+              type="button"
+              (click)="selectCategory(category.name)"
+              [class.active-category]="selectedCategory === category.name"
+            >
+              {{ category.name }}
+            </button>
+
+          </li>
+
         }
+
       </ul>
+
     </aside>
+
   </div>
+
 </main>
+
+<!-- STOPKA -->
 
 <footer class="site-footer">
   © 2026 Forum wędkarskie

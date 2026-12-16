@@ -1,30 +1,60 @@
-import { Moderator } from './pages/moderator/moderator';
-import { moderatorGuard } from './core/moderator.guard';
 import { Routes } from '@angular/router';
+
 import { Home } from './pages/home/home';
 import { Login } from './pages/login/login';
 import { Register } from './pages/register/register';
 
+import { Moderator } from './pages/moderator/moderator';
+import { moderatorGuard } from './core/moderator.guard';
+
+import { PostDetails } from './pages/post-details/post-details';
+import { CreatePost } from './pages/create-post/create-post';
+
+import { Profile } from './pages/profile/profile';
+
 export const routes: Routes = [
+
+  {
+    path: '',
+    component: Home,
+    title: 'Forum wędkarskie'
+  },
+
+  {
+    path: 'login',
+    component: Login,
+    title: 'Logowanie'
+  },
+
+  {
+    path: 'register',
+    component: Register,
+    title: 'Rejestracja'
+  },
+
   {
     path: 'moderator',
     component: Moderator,
     canActivate: [moderatorGuard],
     title: 'Panel moderatora'
   },
+
   {
-    path: '',
-    component: Home,
-    title: 'Forum wędkarskie'
+    path: 'post/create',
+    component: CreatePost,
+    title: 'Nowy temat'
   },
+
   {
-    path: 'login',
-    component: Login,
-    title: 'Logowanie'
+    path: 'post/:id',
+    component: PostDetails,
+    title: 'Szczegóły posta'
   },
+
   {
-    path: 'register',
-    component: Register,
-    title: 'Rejestracja'
+    path: 'profile',
+    component: Profile,
+    title: 'Mój profil'
   }
+
 ];

@@ -1,0 +1,70 @@
+<header class="site-header">
+
+  <a routerLink="/" class="brand">
+    <img
+      src="/forum-wedkarskie-2.svg"
+      alt="Forum Wędkarskie"
+      class="site-logo"
+    >
+    <span>Forum wędkarskie</span>
+  </a>
+
+  <nav>
+
+    <a routerLink="/">
+      Strona główna
+    </a>
+
+    <span class="nav-placeholder">
+      Rankingi
+    </span>
+
+    @if (isModerator()) {
+      <a routerLink="/moderator">
+        Panel moderatora
+      </a>
+    }
+
+    @if (isLoggedIn()) {
+
+      <a routerLink="/profile" class="profile-link">
+
+        @if (avatarUrl()) {
+          <img
+            [src]="avatarUrl()"
+            alt="Awatar użytkownika"
+            class="header-avatar"
+            (error)="onAvatarError()"
+          >
+        } @else {
+          <span class="header-avatar-fallback">
+            👤
+          </span>
+        }
+
+        <span>Mój profil</span>
+      </a>
+
+      <button
+        type="button"
+        class="logout-btn"
+        (click)="logout()"
+      >
+        Wyloguj
+      </button>
+
+    } @else {
+
+      <a routerLink="/login">
+        Zaloguj
+      </a>
+
+      <a routerLink="/register" class="register-btn">
+        Zarejestruj
+      </a>
+
+    }
+
+  </nav>
+
+</header>

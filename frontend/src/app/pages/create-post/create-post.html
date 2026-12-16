@@ -1,0 +1,89 @@
+<div class="create-post-container">
+
+  <div class="create-post-card">
+
+    <h1>Utwórz nowy temat</h1>
+
+    <p class="subtitle">
+      Podziel się wiedzą, zadaj pytanie lub rozpocznij dyskusję.
+    </p>
+
+    <form (ngSubmit)="submit()">
+
+      <label for="title">Tytuł tematu</label>
+
+      <input
+        id="title"
+        name="title"
+        type="text"
+        [(ngModel)]="title"
+        maxlength="200"
+        placeholder="Np. Jaki spinning na szczupaka?"
+        required
+      >
+
+
+      <label for="category">Kategoria</label>
+
+      <select
+        id="category"
+        name="category"
+        [(ngModel)]="categoryId"
+        required
+        [disabled]="loadingCategories"
+      >
+
+        <option value="" disabled>
+          Wybierz kategorię
+        </option>
+
+        @for (category of categories; track category.id) {
+
+          <option [value]="category.id">
+            {{ category.name }}
+          </option>
+
+        }
+
+      </select>
+
+
+      <label for="content">Treść posta</label>
+
+      <textarea
+        id="content"
+        name="content"
+        [(ngModel)]="content"
+        rows="10"
+        placeholder="Napisz treść swojego posta..."
+        required
+      ></textarea>
+
+
+      @if (error) {
+        <div class="error-message">
+          {{ error }}
+        </div>
+      }
+
+
+      <div class="form-actions">
+
+        <a routerLink="/" class="cancel-btn">
+          Anuluj
+        </a>
+
+        <button
+          type="submit"
+          [disabled]="loading || loadingCategories"
+        >
+          {{ loading ? 'Publikowanie...' : 'Opublikuj post' }}
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>
