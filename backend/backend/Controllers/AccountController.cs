@@ -15,7 +15,8 @@ namespace backend.Controllers;
 [ApiController]
 [Route("api/account")]
 [Authorize]
-public class AccountController(ForumDbContext db, ITwoFactorService twoFactor, IAccountNotifier notifier)
+public class AccountController(
+    ForumDbContext db, ITwoFactorService twoFactor, IAccountNotifier notifier, ISessionService sessions)
     : AccountControllerBase(db)
 {
     private const int BcryptWorkFactor = 12;   // tak samo jak w AuthService
@@ -50,9 +51,12 @@ public class AccountController(ForumDbContext db, ITwoFactorService twoFactor, I
         user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword, BcryptWorkFactor);
         Db.AddSecurityEvent(user.Id, user.Username, SecurityEventTypes.PasswordChanged, ClientIp);
         await Db.SaveChangesAsync();
+
+        // stare hasło mogło wyciec – wylogowujemy wszystkie inne urządzenia, bieżąca sesja zostaje
+        await sessions.RevokeAllAsync(user.Id, exceptJti: CurrentJti);
         await notifier.PasswordChangedAsync(user.Email);
 
-        return Ok(new { message = "Hasło zostało zmienione." });
+        return Ok(new { message = "Hasło zostało zmienione. Wylogowano pozostałe urządzenia." });
     }
 
     // Zawsze wymaga kodu wysłanego na NOWY adres (literówka odcięłaby konto od maili i 2FA),

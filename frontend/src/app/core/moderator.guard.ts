@@ -1,7 +1,7 @@
 ﻿import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { AuthStore } from './auth.store';
 
 export const moderatorGuard: CanActivateFn = () => {
-  const role = localStorage.getItem('role');
-  return role === 'moderator' || role === 'admin' ? true : inject(Router).parseUrl('/');
+  return inject(AuthStore).isModerator() ? true : inject(Router).parseUrl('/');
 };

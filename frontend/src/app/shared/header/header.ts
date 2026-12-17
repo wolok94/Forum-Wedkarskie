@@ -3,7 +3,8 @@ import {
   OnInit,
   OnDestroy,
   ChangeDetectorRef,
-  signal
+  signal,
+  inject
 } from '@angular/core';
 
 import { HttpClient } from '@angular/common/http';
@@ -17,6 +18,7 @@ import {
 import { filter, Subscription } from 'rxjs';
 
 import { API_URL } from '../../core/api';
+import { AuthStore } from '../../core/auth.store';
 
 interface HeaderProfile {
   id: string;
@@ -38,6 +40,8 @@ export class Header implements OnInit, OnDestroy {
   username = signal('');
 
   avatarUrl = signal('');
+
+  private auth = inject(AuthStore);
 
   private routerSubscription?: Subscription;
   private profileSubscription?: Subscription;
@@ -74,24 +78,15 @@ export class Header implements OnInit, OnDestroy {
 
   updateUser(): void {
 
-    const token = localStorage.getItem('accessToken');
-    const role = localStorage.getItem('role');
-    const savedUsername = localStorage.getItem('username');
+    const user = this.auth.user();
 
-    this.isLoggedIn.set(!!token);
-
-    this.isModerator.set(
-      !!token &&
-      (role === 'moderator' || role === 'admin')
-    );
-
-    this.username.set(
-      token ? (savedUsername || '') : ''
-    );
+    this.isLoggedIn.set(!!user);
+    this.isModerator.set(this.auth.isModerator());
+    this.username.set(user?.username ?? '');
 
     this.profileSubscription?.unsubscribe();
 
-    if (!token) {
+    if (!user) {
       this.avatarUrl.set('');
       this.cdr.markForCheck();
       return;
@@ -110,16 +105,14 @@ export class Header implements OnInit, OnDestroy {
 
       next: (profile) => {
 
-        if (!localStorage.getItem('accessToken')) {
+        if (!this.auth.isLoggedIn()) {
           return;
         }
 
         this.username.set(profile.username);
 
-        localStorage.setItem(
-          'username',
-          profile.username
-        );
+        // setUsername nic nie robi, gdy nazwa się nie zmieniła – nie zapętli to updateUser()
+        this.auth.setUsername(profile.username);
 
         if (profile.id && profile.avatarFilename) {
 
@@ -164,16 +157,14 @@ export class Header implements OnInit, OnDestroy {
 
     this.profileSubscription?.unsubscribe();
 
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('role');
-    localStorage.removeItem('username');
+    this.auth.logout().subscribe(() => {
+      this.isLoggedIn.set(false);
+      this.isModerator.set(false);
+      this.username.set('');
+      this.avatarUrl.set('');
 
-    this.isLoggedIn.set(false);
-    this.isModerator.set(false);
-    this.username.set('');
-    this.avatarUrl.set('');
-
-    this.router.navigateByUrl('/login');
+      this.router.navigateByUrl('/login');
+    });
   }
 
   // CZYSZCZENIE SUBSKRYPCJI

@@ -1,5 +1,7 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using backend.Services.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text;
@@ -24,7 +26,22 @@ public static class AuthorizationSetup
                     ValidateIssuerSigningKey = true,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!)),
                     ValidateLifetime = true,
+                    ClockSkew = TimeSpan.FromSeconds(30),   // domyślnie 5 min – przy 15-minutowych tokenach to za dużo
                     RoleClaimType = ClaimTypes.Role
+                };
+
+                // Podpis i data ważności to za mało: token musi należeć do aktywnej sesji.
+                // Dzięki temu wylogowanie, ban czy zmiana hasła działają od razu, a nie dopiero po wygaśnięciu tokenu.
+                o.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var jti = (context.SecurityToken as JsonWebToken)?.Id;
+                        var sessions = context.HttpContext.RequestServices.GetRequiredService<ISessionService>();
+
+                        if (string.IsNullOrEmpty(jti) || !await sessions.IsActiveAsync(jti))
+                            context.Fail("Sesja wygasła lub została zakończona.");
+                    }
                 };
             });
 

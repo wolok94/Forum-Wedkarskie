@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
@@ -6,6 +6,7 @@ import {
   ForumService,
   ForumCategory
 } from '../../core/forum.service';
+import { AuthStore } from '../../core/auth.store';
 
 @Component({
   selector: 'app-create-post',
@@ -26,13 +27,15 @@ export class CreatePost implements OnInit {
   loadingCategories = true;
   error = '';
 
+  private auth = inject(AuthStore);
+
   constructor(
     private forumService: ForumService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    if (!localStorage.getItem('accessToken')) {
+    if (!this.auth.isLoggedIn()) {
       this.router.navigateByUrl('/login');
       return;
     }

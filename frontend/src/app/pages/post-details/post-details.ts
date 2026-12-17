@@ -2,8 +2,11 @@
 import {
   Component,
   OnInit,
-  ChangeDetectorRef
+  ChangeDetectorRef,
+  inject
 } from '@angular/core';
+
+import { AuthStore } from '../../core/auth.store';
 
 import { FormsModule } from '@angular/forms';
 
@@ -48,6 +51,8 @@ export class PostDetails implements OnInit {
 
   postId = '';
 
+  private auth = inject(AuthStore);
+
   constructor(
     private route: ActivatedRoute,
     private forumService: ForumService,
@@ -59,7 +64,7 @@ export class PostDetails implements OnInit {
   // ============================
 
   get isLoggedIn(): boolean {
-    return !!localStorage.getItem('accessToken');
+    return this.auth.isLoggedIn();
   }
 
   // ============================

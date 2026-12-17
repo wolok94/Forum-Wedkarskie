@@ -41,6 +41,7 @@ builder.Services.AddAppAuthentication(builder.Configuration);
 builder.Services.AddAppAuthorization();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<ISessionService, SessionService>();
 
 // 2FA: kody e-mail. Bez skonfigurowanego Smtp:Host kod jest wypisywany w konsoli backendu.
 builder.Services.Configure<TwoFactorOptions>(builder.Configuration.GetSection(TwoFactorOptions.Section));
@@ -53,7 +54,8 @@ builder.Services.AddScoped<ITwoFactorService, TwoFactorService>();
 builder.Services.AddScoped<IAccountNotifier, AccountNotifier>();
 
 builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
-    p.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
+    p.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()
+        .AllowCredentials()));   // ciasteczko z refresh tokenem (/api/auth/refresh, /logout)
 
 var app = builder.Build();
 

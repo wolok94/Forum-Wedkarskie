@@ -1,10 +1,11 @@
 
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { API_URL } from '../../core/api';
 import { AccountSecurity } from './account-security/account-security';
+import { AuthStore } from '../../core/auth.store';
 
 interface UserProfile {
   id: string;
@@ -61,6 +62,8 @@ export class Profile implements OnInit {
 
   avatarVersion = Date.now();
 
+  private auth = inject(AuthStore);
+
   constructor(
     private http: HttpClient,
     private router: Router,
@@ -68,7 +71,7 @@ export class Profile implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    if (!localStorage.getItem('accessToken')) {
+    if (!this.auth.isLoggedIn()) {
       this.router.navigateByUrl('/login');
       return;
     }
@@ -91,8 +94,7 @@ export class Profile implements OnInit {
         this.bio = profile.bio || '';
         this.loading = false;
 
-        localStorage.setItem('username', profile.username);
-        window.dispatchEvent(new Event('forum-user-updated'));
+        this.auth.setUsername(profile.username);
 
         this.cdr.markForCheck();
       },
@@ -148,8 +150,7 @@ export class Profile implements OnInit {
         this.bio = profile.bio || '';
         this.saving = false;
 
-        localStorage.setItem('username', profile.username);
-        window.dispatchEvent(new Event('forum-user-updated'));
+        this.auth.setUsername(profile.username);
 
         this.success = 'Profil został zapisany.';
         this.cdr.markForCheck();

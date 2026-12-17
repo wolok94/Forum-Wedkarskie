@@ -6,6 +6,7 @@ using backend.Services;
 using backend.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace backend.Controllers;
 
@@ -14,6 +15,9 @@ public abstract class AccountControllerBase(ForumDbContext db) : ControllerBase
 {
     protected ForumDbContext Db => db;
     protected string ClientIp => HttpContext.GetClientIp();
+
+    // identyfikator bieżącej sesji (z access tokenu)
+    protected string? CurrentJti => User.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
 
     protected async Task<User?> FindCurrentUserAsync()
     {

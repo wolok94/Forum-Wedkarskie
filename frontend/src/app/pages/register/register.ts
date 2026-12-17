@@ -2,6 +2,8 @@ import { Component, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { API_URL } from '../../core/api';
+import { AuthResponse, AuthStore } from '../../core/auth.store';
 
 @Component({
   selector: 'app-register',
@@ -18,7 +20,7 @@ export class Register {
   errors = signal<string[]>([]);
   loading = signal(false);
 
-  constructor(private http: HttpClient, private router: Router) {}
+  constructor(private http: HttpClient, private router: Router, private auth: AuthStore) {}
 
   submit() {
     this.errors.set([]);
@@ -30,15 +32,13 @@ export class Register {
 
     this.loading.set(true);
     this.http
-      .post<{ accessToken: string; role: string; username: string }>(
-        'http://localhost:5211/api/auth/register',
+      .post<AuthResponse>(
+        `${API_URL}/api/auth/register`,
         { username: this.username, email: this.email, password: this.password }
       )
       .subscribe({
         next: (r) => {
-          localStorage.setItem('accessToken', r.accessToken);
-          localStorage.setItem('role', (r.role ?? '').toLowerCase());
-          localStorage.setItem('username', r.username ?? '');
+          this.auth.setSession(r);
           this.loading.set(false);
           this.router.navigateByUrl('/');
         },

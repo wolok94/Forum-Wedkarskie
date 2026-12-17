@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ModerationService, ModerationUser, SanctionType } from './moderation.service';
+import { AuthStore } from '../../core/auth.store';
 
 @Component({
   selector: 'app-moderator',
@@ -9,11 +10,10 @@ import { ModerationService, ModerationUser, SanctionType } from './moderation.se
   styleUrl: './moderator.css',
 })
 export class Moderator {
+  private auth = inject(AuthStore);
+
   logout() {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('role');
-    localStorage.removeItem('username');
-    window.location.href = '/login';
+    this.auth.logout().subscribe(() => (window.location.href = '/login'));
   }
 
   private api = inject(ModerationService);

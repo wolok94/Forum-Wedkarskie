@@ -8,11 +8,11 @@ namespace backend.Services;
 
 public class TokenService(IConfiguration config) : ITokenService
 {
-    public (string Token, DateTime ExpiresAt) CreateToken(Guid userId, string username, string role)
+    public (string Token, DateTime ExpiresAt) CreateToken(Guid userId, string username, string role, string jti)
     {
         var jwt = config.GetSection("Jwt");
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Key"]!));
-        var expiresAt = DateTime.UtcNow.AddMinutes(jwt.GetValue("ExpiresMinutes", 60));
+        var expiresAt = DateTime.UtcNow.AddMinutes(jwt.GetValue("ExpiresMinutes", 15));
 
         var descriptor = new SecurityTokenDescriptor
         {
@@ -20,7 +20,8 @@ public class TokenService(IConfiguration config) : ITokenService
             [
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
                 new Claim(ClaimTypes.Name, username),
-                new Claim(ClaimTypes.Role, role)
+                new Claim(ClaimTypes.Role, role),
+                new Claim(JwtRegisteredClaimNames.Jti, jti)
             ]),
             Expires = expiresAt,
             Issuer = jwt["Issuer"],

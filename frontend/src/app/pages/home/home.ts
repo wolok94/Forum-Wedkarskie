@@ -2,8 +2,11 @@
 import {
   Component,
   OnInit,
-  ChangeDetectorRef
+  ChangeDetectorRef,
+  inject
 } from '@angular/core';
+
+import { AuthStore } from '../../core/auth.store';
 
 import {
   Router,
@@ -54,6 +57,8 @@ export class Home implements OnInit {
   error = '';
   categoriesError = '';
 
+  private auth = inject(AuthStore);
+
   constructor(
     private router: Router,
     private forumService: ForumService,
@@ -74,7 +79,7 @@ export class Home implements OnInit {
   // =====================================
 
   get isLoggedIn(): boolean {
-    return !!localStorage.getItem('accessToken');
+    return this.auth.isLoggedIn();
   }
 
   // =====================================
@@ -82,10 +87,7 @@ export class Home implements OnInit {
   // =====================================
 
   get isModerator(): boolean {
-    const role = localStorage.getItem('role');
-
-    return this.isLoggedIn &&
-      (role === 'moderator' || role === 'admin');
+    return this.auth.isModerator();
   }
 
   // =====================================
@@ -93,11 +95,7 @@ export class Home implements OnInit {
   // =====================================
 
   logout(): void {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('role');
-    localStorage.removeItem('username');
-
-    this.router.navigateByUrl('/login');
+    this.auth.logout().subscribe(() => this.router.navigateByUrl('/login'));
   }
 
   // =====================================

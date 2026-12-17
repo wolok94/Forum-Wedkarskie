@@ -3,12 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { API_URL } from '../../core/api';
-
-interface AuthResponse {
-  accessToken: string;
-  role: string;
-  username: string;
-}
+import { AuthResponse, AuthStore } from '../../core/auth.store';
 
 interface TwoFactorChallenge {
   requiresTwoFactor: true;
@@ -40,7 +35,7 @@ export class Login implements OnDestroy {
   private challengeId = '';
   private resendTimer?: ReturnType<typeof setInterval>;
 
-  constructor(private http: HttpClient, private router: Router) {}
+  constructor(private http: HttpClient, private router: Router, private auth: AuthStore) {}
 
   ngOnDestroy(): void {
     clearInterval(this.resendTimer);
@@ -114,12 +109,9 @@ export class Login implements OnDestroy {
   }
 
   private finishLogin(r: AuthResponse) {
-    const role = (r.role ?? '').toLowerCase();
-    localStorage.setItem('accessToken', r.accessToken);
-    localStorage.setItem('role', role);
-    localStorage.setItem('username', r.username ?? '');
+    this.auth.setSession(r);
     this.password = '';
-    this.router.navigateByUrl(role === 'moderator' || role === 'admin' ? '/moderator' : '/');
+    this.router.navigateByUrl(this.auth.isModerator() ? '/moderator' : '/');
   }
 
   private startResendCooldown(seconds: number) {
