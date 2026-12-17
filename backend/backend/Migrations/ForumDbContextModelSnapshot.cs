@@ -311,7 +311,7 @@ namespace backend.Migrations
 
                     b.ToTable("SecurityEvents", t =>
                         {
-                            t.HasCheckConstraint("CK_SecurityEvents_EventType", "\"EventType\" IN ('LOGIN_OK', 'LOGIN_FAILED', '2FA_OK', '2FA_FAILED', '2FA_CODE_SENT', 'LOGOUT', 'PASSWORD_CHANGED', 'TOKEN_REFRESHED', 'TOKEN_REUSE')");
+                            t.HasCheckConstraint("CK_SecurityEvents_EventType", "\"EventType\" IN ('LOGIN_OK', 'LOGIN_FAILED', '2FA_OK', '2FA_FAILED', '2FA_CODE_SENT', '2FA_ENABLED', '2FA_DISABLED', 'LOGOUT', 'PASSWORD_CHANGED', 'EMAIL_CHANGED', 'TOKEN_REFRESHED', 'TOKEN_REUSE')");
                         });
                 });
 
@@ -358,6 +358,17 @@ namespace backend.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue((short)0);
 
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("Login");
+
+                    b.Property<string>("Target")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime?>("UsedAt")
                         .HasColumnType("TEXT");
 
@@ -368,7 +379,10 @@ namespace backend.Migrations
 
                     b.HasIndex("UserId", "ExpiresAt");
 
-                    b.ToTable("TwoFactorCodes");
+                    b.ToTable("TwoFactorCodes", t =>
+                        {
+                            t.HasCheckConstraint("CK_TwoFactorCodes_Purpose", "\"Purpose\" IN ('Login', 'EnableTwoFactor', 'DisableTwoFactor', 'ChangePassword', 'ChangeEmail', 'ConfirmNewEmail')");
+                        });
                 });
 
             modelBuilder.Entity("backend.Entities.User", b =>
@@ -405,6 +419,11 @@ namespace backend.Migrations
 
                     b.Property<Guid>("RoleId")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("TwoFactorEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Username")
                         .IsRequired()

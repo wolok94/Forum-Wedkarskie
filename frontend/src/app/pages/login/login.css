@@ -64,3 +64,48 @@
 .register-link a:hover {
     text-decoration: underline;
 }
+.auth-card button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.error {
+    color: #c62828;
+    margin: 0;
+}
+
+.info {
+    color: #0f766e;
+    margin: 0;
+}
+
+.hint {
+    margin: 0;
+    color: #334155;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.code-input {
+    text-align: center;
+    letter-spacing: 8px;
+    font-size: 24px !important;
+    font-weight: 600;
+}
+
+.code-actions {
+    display: flex;
+    justify-content: space-between;
+}
+
+.auth-card .link-button,
+.auth-card .link-button:hover {
+    background: none;
+    color: #0f766e;
+    padding: 4px 0;
+    font-size: 14px;
+}
+
+.auth-card .link-button:hover:not(:disabled) {
+    text-decoration: underline;
+}

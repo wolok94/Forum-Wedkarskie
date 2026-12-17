@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { API_URL } from '../../core/api';
+import { AccountSecurity } from './account-security/account-security';
 
 interface UserProfile {
   id: string;
@@ -30,7 +31,7 @@ interface UserComment {
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, AccountSecurity],
   templateUrl: './profile.html',
   styleUrl: './profile.css'
 })

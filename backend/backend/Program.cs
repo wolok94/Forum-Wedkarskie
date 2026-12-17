@@ -1,5 +1,6 @@
 using backend.Authorization;
 using backend.Data;
+using backend.Options;
 using backend.Services;
 using backend.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,16 @@ builder.Services.AddAppAuthentication(builder.Configuration);
 builder.Services.AddAppAuthorization();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+
+// 2FA: kody e-mail. Bez skonfigurowanego Smtp:Host kod jest wypisywany w konsoli backendu.
+builder.Services.Configure<TwoFactorOptions>(builder.Configuration.GetSection(TwoFactorOptions.Section));
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.Section));
+if (builder.Configuration.GetSection(SmtpOptions.Section).Get<SmtpOptions>()?.IsConfigured == true)
+    builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+else
+    builder.Services.AddScoped<IEmailSender, ConsoleEmailSender>();
+builder.Services.AddScoped<ITwoFactorService, TwoFactorService>();
+builder.Services.AddScoped<IAccountNotifier, AccountNotifier>();
 
 builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
     p.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));

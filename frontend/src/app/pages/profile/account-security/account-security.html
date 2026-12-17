@@ -1,0 +1,164 @@
+@if (success()) {
+  <div class="success-message">✅ {{ success() }}</div>
+}
+
+<!-- WERYFIKACJA DWUETAPOWA -->
+
+<section class="profile-card">
+  <h2>🔐 Weryfikacja dwuetapowa</h2>
+
+  <p class="section-description">
+    Po włączeniu, przy logowaniu, zmianie hasła lub adresu e-mail oprócz hasła trzeba będzie
+    podać 6-cyfrowy kod wysłany na Twój adres e-mail.
+  </p>
+
+  @if (account(); as acc) {
+
+    @switch (tfStep()) {
+
+      @case ('enable') {
+        <form class="security-form" (ngSubmit)="confirmEnable()">
+          <label for="tfEnableCode">Wpisz kod wysłany na {{ tfSentTo() }}</label>
+          <input id="tfEnableCode" name="tfEnableCode" class="code-input" type="text" inputmode="numeric"
+                 autocomplete="one-time-code" maxlength="6" placeholder="000000" [(ngModel)]="tfCode" required>
+          <div class="actions">
+            <button type="submit" [disabled]="busy() || !isCode(tfCode)">Potwierdź i włącz</button>
+            <button type="button" class="secondary" [disabled]="busy()" (click)="startEnable()">Wyślij kod ponownie</button>
+            <button type="button" class="secondary" (click)="resetTwoFactor()">Anuluj</button>
+          </div>
+        </form>
+      }
+
+      @case ('disable') {
+        <form class="security-form" (ngSubmit)="disable(true)">
+          <label for="tfDisableCode">Wpisz kod wysłany na {{ tfSentTo() }}, aby wyłączyć weryfikację</label>
+          <input id="tfDisableCode" name="tfDisableCode" class="code-input" type="text" inputmode="numeric"
+                 autocomplete="one-time-code" maxlength="6" placeholder="000000" [(ngModel)]="tfCode" required>
+          <div class="actions">
+            <button type="submit" class="danger" [disabled]="busy() || !isCode(tfCode)">Wyłącz weryfikację</button>
+            <button type="button" class="secondary" [disabled]="busy()" (click)="disable(false)">Wyślij kod ponownie</button>
+            <button type="button" class="secondary" (click)="resetTwoFactor()">Anuluj</button>
+          </div>
+        </form>
+      }
+
+      @default {
+        @if (acc.twoFactorEnabled) {
+          <p class="status enabled">✅ Włączona – kody trafiają na <strong>{{ acc.email }}</strong></p>
+
+          <form class="security-form" (ngSubmit)="disable(false)">
+            <label for="tfPassword">Aby wyłączyć, podaj hasło – wyślemy też kod na Twój e-mail</label>
+            <input id="tfPassword" name="tfPassword" type="password" autocomplete="current-password"
+                   [(ngModel)]="tfPassword" required>
+            <button type="submit" class="danger" [disabled]="busy() || !tfPassword">
+              {{ busy() === 'twoFactor' ? 'Wysyłanie kodu...' : 'Wyłącz weryfikację dwuetapową' }}
+            </button>
+          </form>
+        } @else {
+          <p class="status">Wyłączona. Kod zostanie wysłany na <strong>{{ acc.email }}</strong>.</p>
+          <button type="button" [disabled]="busy()" (click)="startEnable()">
+            {{ busy() === 'twoFactor' ? 'Wysyłanie kodu...' : 'Włącz weryfikację dwuetapową' }}
+          </button>
+        }
+      }
+    }
+
+  } @else if (!errors().twoFactor) {
+    <p>Ładowanie ustawień...</p>
+  }
+
+  @if (errors().twoFactor) {
+    <p class="error">{{ errors().twoFactor }}</p>
+  }
+</section>
+
+<!-- ZMIANA HASŁA -->
+
+<section class="profile-card">
+  <h2>🔑 Zmiana hasła</h2>
+
+  <form class="security-form" (ngSubmit)="changePassword(!!pwCodeSentTo())">
+    <label for="pwCurrent">Obecne hasło</label>
+    <input id="pwCurrent" name="pwCurrent" type="password" autocomplete="current-password"
+           [(ngModel)]="pwCurrent" [readonly]="!!pwCodeSentTo()" required>
+
+    <label for="pwNew">Nowe hasło</label>
+    <input id="pwNew" name="pwNew" type="password" autocomplete="new-password"
+           [(ngModel)]="pwNew" [readonly]="!!pwCodeSentTo()" required>
+    <p class="hint">Co najmniej 8 znaków, w tym litera i cyfra.</p>
+
+    <label for="pwRepeat">Powtórz nowe hasło</label>
+    <input id="pwRepeat" name="pwRepeat" type="password" autocomplete="new-password"
+           [(ngModel)]="pwRepeat" [readonly]="!!pwCodeSentTo()" required>
+
+    @if (pwCodeSentTo()) {
+      <label for="pwCode">Kod wysłany na {{ pwCodeSentTo() }}</label>
+      <input id="pwCode" name="pwCode" class="code-input" type="text" inputmode="numeric"
+             autocomplete="one-time-code" maxlength="6" placeholder="000000" [(ngModel)]="pwCode" required>
+    }
+
+    <div class="actions">
+      @if (pwCodeSentTo()) {
+        <button type="submit" [disabled]="busy() || !isCode(pwCode)">Potwierdź zmianę hasła</button>
+        <button type="button" class="secondary" [disabled]="busy()" (click)="changePassword(false)">Wyślij kod ponownie</button>
+        <button type="button" class="secondary" (click)="resetPassword()">Anuluj</button>
+      } @else {
+        <button type="submit" [disabled]="busy() || !pwCurrent || !pwNew || !pwRepeat">
+          {{ busy() === 'password' ? 'Zapisywanie...' : 'Zmień hasło' }}
+        </button>
+      }
+    </div>
+  </form>
+
+  @if (errors().password) {
+    <p class="error">{{ errors().password }}</p>
+  }
+</section>
+
+<!-- ZMIANA E-MAILA -->
+
+<section class="profile-card">
+  <h2>✉️ Adres e-mail</h2>
+
+  @if (account(); as acc) {
+    <p class="status">Obecny adres: <strong>{{ acc.email }}</strong></p>
+  }
+
+  <form class="security-form" (ngSubmit)="changeEmail(!!emCodes())">
+    <label for="emNew">Nowy adres e-mail</label>
+    <input id="emNew" name="emNew" type="email" autocomplete="email"
+           [(ngModel)]="emNew" [readonly]="!!emCodes()" required>
+
+    <label for="emPassword">Hasło</label>
+    <input id="emPassword" name="emPassword" type="password" autocomplete="current-password"
+           [(ngModel)]="emPassword" [readonly]="!!emCodes()" required>
+
+    @if (emCodes(); as codes) {
+      <label for="emNewCode">Kod wysłany na nowy adres ({{ codes.maskedEmail }})</label>
+      <input id="emNewCode" name="emNewCode" class="code-input" type="text" inputmode="numeric"
+             autocomplete="one-time-code" maxlength="6" placeholder="000000" [(ngModel)]="emNewCode" required>
+
+      @if (codes.requiresCurrentEmailCode) {
+        <label for="emCurrentCode">Kod wysłany na obecny adres ({{ codes.maskedCurrentEmail }})</label>
+        <input id="emCurrentCode" name="emCurrentCode" class="code-input" type="text" inputmode="numeric"
+               maxlength="6" placeholder="000000" [(ngModel)]="emCurrentCode" required>
+      }
+    }
+
+    <div class="actions">
+      @if (emCodes()) {
+        <button type="submit" [disabled]="busy() || !emailCodesReady()">Potwierdź zmianę adresu</button>
+        <button type="button" class="secondary" [disabled]="busy()" (click)="changeEmail(false)">Wyślij kody ponownie</button>
+        <button type="button" class="secondary" (click)="resetEmail()">Anuluj</button>
+      } @else {
+        <button type="submit" [disabled]="busy() || !emNew || !emPassword">
+          {{ busy() === 'email' ? 'Wysyłanie kodu...' : 'Zmień adres e-mail' }}
+        </button>
+      }
+    </div>
+  </form>
+
+  @if (errors().email) {
+    <p class="error">{{ errors().email }}</p>
+  }
+</section>

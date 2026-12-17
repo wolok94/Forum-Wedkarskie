@@ -13,6 +13,8 @@ public class User
     public string? AvatarFilename { get; set; }
     public string? Bio { get; set; }
 
+    public bool TwoFactorEnabled { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
 

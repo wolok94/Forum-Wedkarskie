@@ -9,10 +9,11 @@
     using global::backend.Services.Interfaces;
     using Microsoft.EntityFrameworkCore;
 using backend.Entities.Enums;
+using backend.DTOs.TwoFactor;
 
     namespace backend.Services;
 
-    public class AuthService(ForumDbContext db, ITokenService tokens) : IAuthService
+    public class AuthService(ForumDbContext db, ITokenService tokens, ITwoFactorService twoFactor) : IAuthService
     {
         private const int BcryptWorkFactor = 12;   // tak samo jak hashe w seederze ($2b$12$...)
 
@@ -55,14 +56,14 @@ using backend.Entities.Enums;
             return new AuthResult(true, CreateResponse(user.Id, user.Username, AppRoles.User));
         }
 
-        public async Task<AuthResult> LoginAsync(LoginRequest request)
+        public async Task<AuthResult> LoginAsync(LoginRequest request, string ipAddress)
         {
             var login = request.Login.Trim().ToLowerInvariant();
 
             var user = await db.Users
                 .Where(u => u.DeletedAt == null &&
                             (u.Email.ToLower() == login || u.Username.ToLower() == login))
-                .Select(u => new { u.Id, u.Username, u.PasswordHash, RoleName = u.Role.Name })
+                .Select(u => new { u.Id, u.Username, u.Email, u.PasswordHash, u.TwoFactorEnabled, RoleName = u.Role.Name })
                 .FirstOrDefaultAsync();
 
             var passwordOk = BCrypt.Net.BCrypt.Verify(request.Password, user?.PasswordHash ?? DummyHash);
@@ -70,21 +71,60 @@ using backend.Entities.Enums;
             if (user is null || !passwordOk)
                 return new AuthResult(false, Error: "Nieprawidłowy login lub hasło.");   // jeden komunikat dla obu przypadków
 
-            var now = DateTime.UtcNow;
-            var bans = await db.UserSanctions.Active(now)
-                .Where(s => s.UserId == user.Id && s.SanctionType.Kind == SanctionKind.Ban)
-                .Select(s => s.ExpiresAt)
-                .ToListAsync();
+            var banError = await GetBanErrorAsync(user.Id);
+            if (banError is not null)
+                return new AuthResult(false, Error: banError);
 
-            if (bans.Count > 0)
+            if (user.TwoFactorEnabled)
             {
-                var msg = bans.Any(e => e is null)
-                    ? "Konto zostało zablokowane na stałe."
-                    : $"Konto jest zablokowane do {bans.Max()!.Value:yyyy-MM-dd HH:mm} UTC.";
-                return new AuthResult(false, Error: msg);
+                // hasło poprawne, ale token dostanie dopiero po podaniu kodu z maila
+                var issued = await twoFactor.IssueCodeAsync(user.Id, user.Email, TwoFactorPurpose.Login, user.Username, ipAddress);
+                if (!issued.Success)
+                    return new AuthResult(false, Error: issued.Error, RetryAfterSeconds: issued.RetryAfterSeconds);
+
+                return new AuthResult(true,
+                    Challenge: new TwoFactorChallengeResponse(issued.ChallengeId, TwoFactorService.MaskEmail(user.Email)));
             }
 
             return new AuthResult(true, CreateResponse(user.Id, user.Username, user.RoleName));
+        }
+
+        public async Task<AuthResult> CompleteTwoFactorLoginAsync(TwoFactorLoginRequest request, string ipAddress)
+        {
+            var verified = await twoFactor.VerifyChallengeAsync(request.ChallengeId, request.Code, ipAddress);
+            if (!verified.Success)
+                return new AuthResult(false, Error: verified.Error);
+
+            var user = await db.Users
+                .Where(u => u.Id == verified.UserId && u.DeletedAt == null && u.TwoFactorEnabled)
+                .Select(u => new { u.Id, u.Username, RoleName = u.Role.Name })
+                .FirstOrDefaultAsync();
+
+            if (user is null)
+                return new AuthResult(false, Error: "Nie udało się zalogować. Spróbuj ponownie.");
+
+            // ban mógł zostać nałożony między wysłaniem kodu a jego wpisaniem
+            var banError = await GetBanErrorAsync(user.Id);
+            if (banError is not null)
+                return new AuthResult(false, Error: banError);
+
+            return new AuthResult(true, CreateResponse(user.Id, user.Username, user.RoleName));
+        }
+
+        private async Task<string?> GetBanErrorAsync(Guid userId)
+        {
+            var now = DateTime.UtcNow;
+            var bans = await db.UserSanctions.Active(now)
+                .Where(s => s.UserId == userId && s.SanctionType.Kind == SanctionKind.Ban)
+                .Select(s => s.ExpiresAt)
+                .ToListAsync();
+
+            if (bans.Count == 0)
+                return null;
+
+            return bans.Any(e => e is null)
+                ? "Konto zostało zablokowane na stałe."
+                : $"Konto jest zablokowane do {bans.Max()!.Value:yyyy-MM-dd HH:mm} UTC.";
         }
 
         private AuthResponse CreateResponse(Guid userId, string username, string role)

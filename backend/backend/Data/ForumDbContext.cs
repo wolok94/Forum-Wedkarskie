@@ -47,6 +47,7 @@ public class ForumDbContext(DbContextOptions<ForumDbContext> options) : DbContex
             e.Property(x => x.PasswordHash).HasMaxLength(72).IsRequired();
             e.Property(x => x.AvatarFilename).HasMaxLength(100);
             e.Property(x => x.Bio).HasMaxLength(2000);
+            e.Property(x => x.TwoFactorEnabled).HasDefaultValue(false);
             e.Property(x => x.CreatedAt).HasDefaultValueSql(Now);
 
             e.HasIndex(x => x.Username).IsUnique();
@@ -173,7 +174,12 @@ public class ForumDbContext(DbContextOptions<ForumDbContext> options) : DbContex
 
         b.Entity<TwoFactorCode>(e =>
         {
+            var purposes = string.Join(", ", Enum.GetNames<TwoFactorPurpose>().Select(v => $"'{v}'"));
+            e.ToTable(t => t.HasCheckConstraint("CK_TwoFactorCodes_Purpose", $"\"Purpose\" IN ({purposes})"));
             e.HasKey(x => x.Id);
+            e.Property(x => x.Purpose).HasConversion<string>().HasMaxLength(30)
+                .HasDefaultValue(TwoFactorPurpose.Login);
+            e.Property(x => x.Target).HasMaxLength(255);
             e.Property(x => x.CodeHash).HasMaxLength(72).IsRequired();
             e.Property(x => x.CreatedAt).HasDefaultValueSql(Now);
             e.Property(x => x.FailedAttempts).HasDefaultValue((short)0);
