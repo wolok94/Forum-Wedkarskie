@@ -59,6 +59,21 @@
           <p>
             {{ profile.bio || 'Nie dodano jeszcze opisu profilu.' }}
           </p>
+
+          @if (reputation) {
+            <p
+              class="reputation"
+              [class.positive]="reputation.reputation > 0"
+              [class.negative]="reputation.reputation < 0"
+              title="Suma wyników (👍 − 👎) Twoich postów i komentarzy"
+            >
+              🏆 Reputacja: <strong>{{ signed(reputation.reputation) }}</strong>
+              <small>
+                (posty: {{ signed(reputation.fromPosts) }},
+                komentarze: {{ signed(reputation.fromComments) }})
+              </small>
+            </p>
+          }
         </div>
 
       </div>
@@ -184,6 +199,7 @@
 
                 <small>
                   📅 {{ formatDate(post.createdAt) }}
+                  · wynik: {{ signed(post.score) }}
                 </small>
 
               </article>
@@ -224,6 +240,7 @@
 
                 <small>
                   📅 {{ formatDate(comment.createdAt) }}
+                  · wynik: {{ signed(comment.score) }}
                 </small>
 
               </article>

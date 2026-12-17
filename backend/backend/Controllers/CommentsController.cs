@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using backend.Data;
 using backend.Entities;
+using backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,8 @@ public class CommentsController(ForumDbContext db) : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> GetComments(Guid postId)
     {
+        var me = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : (Guid?)null;
+
         var postExists = await db.Posts
             .AnyAsync(p =>
                 p.Id == postId &&
@@ -50,7 +53,12 @@ public class CommentsController(ForumDbContext db) : ControllerBase
 
                 Author = c.Author.Username,
                 AuthorId = c.AuthorId,
-                AuthorAvatarFilename = c.Author.AvatarFilename
+                AuthorAvatarFilename = c.Author.AvatarFilename,
+
+                Upvotes = c.Ratings.Count(r => r.Value > 0),
+                Downvotes = c.Ratings.Count(r => r.Value < 0),
+                Score = c.Ratings.Sum(r => (int)r.Value),
+                MyVote = c.Ratings.Where(r => r.UserId == me).Select(r => (int?)r.Value).FirstOrDefault()
             })
             .ToListAsync();
 
@@ -113,6 +121,15 @@ public class CommentsController(ForumDbContext db) : ControllerBase
         if (user == null)
             return Unauthorized();
 
+        // wyciszony użytkownik może czytać forum, ale nie może pisać
+        if (await db.IsMutedAsync(userId, DateTime.UtcNow))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Jesteś wyciszony – nie możesz teraz dodawać komentarzy."
+            });
+        }
+
         var comment = new Comment
         {
             Id = Guid.NewGuid(),
@@ -135,7 +152,12 @@ public class CommentsController(ForumDbContext db) : ControllerBase
 
             Author = user.Username,
             AuthorId = user.Id,
-            AuthorAvatarFilename = user.AvatarFilename
+            AuthorAvatarFilename = user.AvatarFilename,
+
+            Upvotes = 0,
+            Downvotes = 0,
+            Score = 0,
+            MyVote = (int?)null
         });
     }
 }

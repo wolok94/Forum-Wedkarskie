@@ -45,10 +45,6 @@
           📅 {{ formatDate(post.createdAt) }}
         </span>
 
-        <span>
-          ⭐ {{ post.rating }}
-        </span>
-
       </div>
 
     </div>
@@ -60,6 +56,18 @@
       <p class="post-body">
         {{ post.content }}
       </p>
+
+      <!-- OCENA POSTA -->
+
+      <app-vote-buttons
+        class="post-votes"
+        target="post"
+        [targetId]="post.id"
+        [authorId]="post.authorId"
+        [upvotes]="post.upvotes"
+        [downvotes]="post.downvotes"
+        [myVote]="post.myVote"
+      />
 
     </div>
 
@@ -114,6 +122,17 @@
             <!-- TREŚĆ KOMENTARZA -->
 
             <p>{{ comment.content }}</p>
+
+            <!-- OCENA KOMENTARZA -->
+
+            <app-vote-buttons
+              target="comment"
+              [targetId]="comment.id"
+              [authorId]="comment.authorId"
+              [upvotes]="comment.upvotes"
+              [downvotes]="comment.downvotes"
+              [myVote]="comment.myVote"
+            />
 
           </div>
 

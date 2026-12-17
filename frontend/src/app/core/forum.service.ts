@@ -29,7 +29,12 @@ export interface ForumPost {
 
   // Statystyki
   comments: number;
-  rating: number;
+
+  // Oceny (👍 = +1, 👎 = -1); myVote: głos zalogowanego użytkownika albo null
+  upvotes: number;
+  downvotes: number;
+  score: number;
+  myVote: number | null;
 }
 
 // =====================================
@@ -59,6 +64,32 @@ export interface ForumComment {
   // Daty
   createdAt: string;
   updatedAt?: string | null;
+
+  // Oceny (👍 = +1, 👎 = -1); myVote: głos zalogowanego użytkownika albo null
+  upvotes: number;
+  downvotes: number;
+  score: number;
+  myVote: number | null;
+}
+
+// =====================================
+// OCENY I REPUTACJA
+// =====================================
+
+export type VoteTarget = 'post' | 'comment';
+
+export interface RatingSummary {
+  upvotes: number;
+  downvotes: number;
+  score: number;
+  myVote: number | null;
+}
+
+export interface ReputationInfo {
+  userId: string;
+  reputation: number;
+  fromPosts: number;
+  fromComments: number;
 }
 
 // =====================================
@@ -148,6 +179,37 @@ export class ForumService {
       {
         content
       }
+    );
+  }
+
+  // =====================================
+  // OCENY: ODDANIE / ZMIANA / WYCOFANIE GŁOSU
+  // =====================================
+
+  vote(target: VoteTarget, id: string, value: 1 | -1) {
+
+    return this.http.put<RatingSummary>(this.voteUrl(target, id), { value });
+  }
+
+  unvote(target: VoteTarget, id: string) {
+
+    return this.http.delete<RatingSummary>(this.voteUrl(target, id));
+  }
+
+  private voteUrl(target: VoteTarget, id: string): string {
+
+    const collection = target === 'post' ? 'posts' : 'comments';
+    return `${API_URL}/api/${collection}/${encodeURIComponent(id)}/vote`;
+  }
+
+  // =====================================
+  // REPUTACJA UŻYTKOWNIKA
+  // =====================================
+
+  getReputation(userId: string) {
+
+    return this.http.get<ReputationInfo>(
+      `${API_URL}/api/users/${encodeURIComponent(userId)}/reputation`
     );
   }
 

@@ -289,3 +289,21 @@ input[type="file"] {
         font-size: 25px;
     }
 }
+/* REPUTACJA */
+
+.profile-info .reputation {
+    margin-top: 12px;
+    color: #334155;
+}
+
+.profile-info .reputation small {
+    color: #64748b;
+}
+
+.profile-info .reputation.positive strong {
+    color: #15803d;
+}
+
+.profile-info .reputation.negative strong {
+    color: #b91c1c;
+}

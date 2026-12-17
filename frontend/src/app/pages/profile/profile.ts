@@ -6,6 +6,7 @@ import { Router, RouterLink } from '@angular/router';
 import { API_URL } from '../../core/api';
 import { AccountSecurity } from './account-security/account-security';
 import { AuthStore } from '../../core/auth.store';
+import { ForumService, ReputationInfo } from '../../core/forum.service';
 
 interface UserProfile {
   id: string;
@@ -19,6 +20,7 @@ interface UserPost {
   title: string;
   createdAt: string;
   category: string;
+  score: number;
 }
 
 interface UserComment {
@@ -27,6 +29,7 @@ interface UserComment {
   createdAt: string;
   postId: string;
   postTitle: string;
+  score: number;
 }
 
 @Component({
@@ -62,6 +65,9 @@ export class Profile implements OnInit {
 
   avatarVersion = Date.now();
 
+  reputation: ReputationInfo | null = null;
+  private forumService = inject(ForumService);
+
   private auth = inject(AuthStore);
 
   constructor(
@@ -93,6 +99,7 @@ export class Profile implements OnInit {
         this.username = profile.username;
         this.bio = profile.bio || '';
         this.loading = false;
+        this.loadReputation(profile.id);
 
         this.auth.setUsername(profile.username);
 
@@ -166,6 +173,23 @@ export class Profile implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  loadReputation(userId: string): void {
+    this.forumService.getReputation(userId).subscribe({
+      next: reputation => {
+        this.reputation = reputation;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.reputation = null;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  signed(value: number): string {
+    return value > 0 ? `+${value}` : `${value}`;
   }
 
   onFileSelected(event: Event): void {

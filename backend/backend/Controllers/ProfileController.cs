@@ -357,7 +357,8 @@ public class ProfileController(
                 p.Id,
                 p.Title,
                 p.CreatedAt,
-                Category = p.Category.Name
+                Category = p.Category.Name,
+                Score = p.Ratings.Sum(r => (int)r.Value)
             })
             .ToListAsync();
 
@@ -390,7 +391,8 @@ public class ProfileController(
                 c.Content,
                 c.CreatedAt,
                 c.PostId,
-                PostTitle = c.Post.Title
+                PostTitle = c.Post.Title,
+                Score = c.Ratings.Sum(r => (int)r.Value)
             })
             .ToListAsync();
 

@@ -1,0 +1,40 @@
+<div class="votes" role="group" aria-label="Ocena">
+  <button
+    type="button"
+    class="vote up"
+    [class.active]="state().mine === 1"
+    [class.locked]="!canVote()"
+    [attr.aria-pressed]="state().mine === 1"
+    [disabled]="busy()"
+    [title]="title(1)"
+    (click)="vote(1)"
+  >
+    👍 <span>{{ state().up }}</span>
+  </button>
+
+  <button
+    type="button"
+    class="vote down"
+    [class.active]="state().mine === -1"
+    [class.locked]="!canVote()"
+    [attr.aria-pressed]="state().mine === -1"
+    [disabled]="busy()"
+    [title]="title(-1)"
+    (click)="vote(-1)"
+  >
+    👎 <span>{{ state().down }}</span>
+  </button>
+
+  <span
+    class="score"
+    [class.positive]="score() > 0"
+    [class.negative]="score() < 0"
+    title="Wynik: 👍 − 👎"
+  >
+    {{ score() > 0 ? '+' + score() : score() }}
+  </span>
+</div>
+
+@if (error()) {
+  <p class="vote-error">{{ error() }}</p>
+}

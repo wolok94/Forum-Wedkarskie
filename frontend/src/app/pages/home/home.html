@@ -171,10 +171,16 @@
                 💬 {{ post.comments }}
               </span>
 
-              <!-- OCENA -->
+              <!-- OCENA: 👍 / 👎 i wynik netto -->
 
-              <span class="meta-item">
-                ⭐ {{ post.rating }}
+              <span class="meta-item" title="Przydatne / nieprzydatne · wynik">
+                👍 {{ post.upvotes }}
+                👎 {{ post.downvotes }}
+                <strong
+                  class="vote-score"
+                  [class.positive]="post.score > 0"
+                  [class.negative]="post.score < 0"
+                >{{ post.score > 0 ? '+' + post.score : post.score }}</strong>
               </span>
 
             </footer>

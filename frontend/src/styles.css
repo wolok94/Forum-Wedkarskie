@@ -1,2 +1,19 @@
 /* You can add global styles to this file, and also import other style files */
 body { margin: 0; background: #f4f7f9; font-family: sans-serif; }
+/* Wynik netto ocen (👍 − 👎) wyświetlany tylko do odczytu, np. na liście postów */
+.vote-score {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.vote-score.positive {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.vote-score.negative {
+  background: #fee2e2;
+  color: #991b1b;
+}

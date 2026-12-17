@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using backend.Data;
 using backend.Entities;
+using backend.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,8 @@ public class PostsController(ForumDbContext db) : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> GetPosts()
     {
+        var me = CurrentUserId();
+
         var posts = await db.Posts
             .AsNoTracking()
             .Where(p => p.DeletedAt == null)
@@ -43,9 +46,11 @@ public class PostsController(ForumDbContext db) : ControllerBase
                     c => c.DeletedAt == null
                 ),
 
-                Rating = p.Ratings.Sum(
-                    r => (int)r.Value
-                )
+                // oceny: 👍/👎 osobno, wynik netto i głos zalogowanego użytkownika (null = brak głosu)
+                Upvotes = p.Ratings.Count(r => r.Value > 0),
+                Downvotes = p.Ratings.Count(r => r.Value < 0),
+                Score = p.Ratings.Sum(r => (int)r.Value),
+                MyVote = p.Ratings.Where(r => r.UserId == me).Select(r => (int?)r.Value).FirstOrDefault()
             })
             .ToListAsync();
 
@@ -60,6 +65,8 @@ public class PostsController(ForumDbContext db) : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> GetPost(Guid id)
     {
+        var me = CurrentUserId();
+
         var post = await db.Posts
             .AsNoTracking()
             .Where(p =>
@@ -86,9 +93,11 @@ public class PostsController(ForumDbContext db) : ControllerBase
                     c => c.DeletedAt == null
                 ),
 
-                Rating = p.Ratings.Sum(
-                    r => (int)r.Value
-                )
+                // oceny: 👍/👎 osobno, wynik netto i głos zalogowanego użytkownika (null = brak głosu)
+                Upvotes = p.Ratings.Count(r => r.Value > 0),
+                Downvotes = p.Ratings.Count(r => r.Value < 0),
+                Score = p.Ratings.Sum(r => (int)r.Value),
+                MyVote = p.Ratings.Where(r => r.UserId == me).Select(r => (int?)r.Value).FirstOrDefault()
             })
             .FirstOrDefaultAsync();
 
@@ -102,6 +111,10 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
         return Ok(post);
     }
+
+    // endpointy są publiczne – gdy ktoś przyśle token, User jest i tak uzupełniony
+    private Guid? CurrentUserId() =>
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
 
     // =====================================
     // KATEGORIE
@@ -184,6 +197,15 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
         if (!userExists)
             return Unauthorized();
+
+        // wyciszony użytkownik może czytać forum, ale nie może pisać
+        if (await db.IsMutedAsync(userId, DateTime.UtcNow))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new
+            {
+                message = "Jesteś wyciszony – nie możesz teraz tworzyć postów."
+            });
+        }
 
         var post = new Post
         {

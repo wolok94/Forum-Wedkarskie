@@ -22,6 +22,7 @@ import {
 } from '../../core/forum.service';
 
 import { UserAvatar } from '../../shared/user-avatar/user-avatar';
+import { VoteButtons } from '../../shared/vote-buttons/vote-buttons';
 
 @Component({
   selector: 'app-post-details',
@@ -29,7 +30,8 @@ import { UserAvatar } from '../../shared/user-avatar/user-avatar';
   imports: [
     FormsModule,
     RouterLink,
-    UserAvatar
+    UserAvatar,
+    VoteButtons
   ],
   templateUrl: './post-details.html',
   styleUrl: './post-details.css'

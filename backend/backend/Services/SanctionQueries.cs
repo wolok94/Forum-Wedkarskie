@@ -10,6 +10,10 @@ public static class SanctionQueries
     public static IQueryable<UserSanction> Active(this IQueryable<UserSanction> q, DateTime now) =>
         q.Where(s => s.RevokedAt == null && s.StartsAt <= now && (s.ExpiresAt == null || s.ExpiresAt > now));
 
+    public static Task<bool> IsMutedAsync(this ForumDbContext db, Guid userId, DateTime now) =>
+        db.UserSanctions.Active(now)
+            .AnyAsync(s => s.UserId == userId && s.SanctionType.Kind == SanctionKind.Mute);
+
     // komunikat dla zbanowanego użytkownika albo null, gdy nie ma aktywnego bana
     public static async Task<string?> GetBanMessageAsync(this ForumDbContext db, Guid userId, DateTime now)
     {
