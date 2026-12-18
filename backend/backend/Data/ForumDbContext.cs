@@ -2,6 +2,7 @@
 using backend.Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using System.Reflection.Emit;
 using System.Text.RegularExpressions;
 
 namespace backend.Data;
@@ -22,6 +23,7 @@ public class ForumDbContext(DbContextOptions<ForumDbContext> options) : DbContex
     public DbSet<TwoFactorCode> TwoFactorCodes => Set<TwoFactorCode>();
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
+    public DbSet<Report> Reports => Set<Report>();
 
     private const string Now = "CURRENT_TIMESTAMP";
 
@@ -218,6 +220,22 @@ public class ForumDbContext(DbContextOptions<ForumDbContext> options) : DbContex
 
             e.HasOne(x => x.User).WithMany()
                 .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Report>(r =>
+        {
+            r.Property(x => x.Reason).HasConversion<string>().HasMaxLength(20);
+            r.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+            r.Property(x => x.Description).HasMaxLength(1000);
+
+            r.HasOne(x => x.Reporter).WithMany().HasForeignKey(x => x.ReporterId).OnDelete(DeleteBehavior.Restrict);
+            r.HasOne(x => x.ReviewedBy).WithMany().HasForeignKey(x => x.ReviewedById).OnDelete(DeleteBehavior.Restrict);
+            r.HasOne(x => x.Post).WithMany().HasForeignKey(x => x.PostId).OnDelete(DeleteBehavior.Cascade);
+            r.HasOne(x => x.Comment).WithMany().HasForeignKey(x => x.CommentId).OnDelete(DeleteBehavior.Cascade);
+
+            // jeden użytkownik nie zgłosi tej samej treści dwa razy
+            r.HasIndex(x => new { x.ReporterId, x.PostId }).IsUnique().HasFilter("\"PostId\" IS NOT NULL");
+            r.HasIndex(x => new { x.ReporterId, x.CommentId }).IsUnique().HasFilter("\"CommentId\" IS NOT NULL");
         });
     }
 }
