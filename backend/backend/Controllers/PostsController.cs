@@ -12,19 +12,25 @@ namespace backend.Controllers;
 [Route("api/posts")]
 public class PostsController(ForumDbContext db) : ControllerBase
 {
-    // =====================================
-    // POBIERANIE WSZYSTKICH POSTÓW
-    // =====================================
-
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> GetPosts()
+    public async Task<IActionResult> GetPosts([FromQuery] string? search)
     {
         var me = CurrentUserId();
 
-        var posts = await db.Posts
+        var query = db.Posts
             .AsNoTracking()
-            .Where(p => p.DeletedAt == null)
+            .Where(p => p.DeletedAt == null);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            query = query.Where(p =>
+                p.Title.ToLower().Contains(term) ||
+                p.Content.ToLower().Contains(term));
+        }
+
+        var posts = await query
             .OrderByDescending(p => p.IsPinned)
             .ThenByDescending(p => p.CreatedAt)
             .Select(p => new
@@ -42,11 +48,8 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
                 Category = p.Category.Name,
 
-                Comments = p.Comments.Count(
-                    c => c.DeletedAt == null
-                ),
+                Comments = p.Comments.Count(c => c.DeletedAt == null),
 
-                // oceny: 👍/👎 osobno, wynik netto i głos zalogowanego użytkownika (null = brak głosu)
                 Upvotes = p.Ratings.Count(r => r.Value > 0),
                 Downvotes = p.Ratings.Count(r => r.Value < 0),
                 Score = p.Ratings.Sum(r => (int)r.Value),
@@ -56,10 +59,6 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
         return Ok(posts);
     }
-
-    // =====================================
-    // POBIERANIE JEDNEGO POSTA
-    // =====================================
 
     [HttpGet("{id:guid}")]
     [AllowAnonymous]
@@ -71,8 +70,7 @@ public class PostsController(ForumDbContext db) : ControllerBase
             .AsNoTracking()
             .Where(p =>
                 p.Id == id &&
-                p.DeletedAt == null
-            )
+                p.DeletedAt == null)
             .Select(p => new
             {
                 p.Id,
@@ -89,11 +87,8 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
                 Category = p.Category.Name,
 
-                Comments = p.Comments.Count(
-                    c => c.DeletedAt == null
-                ),
+                Comments = p.Comments.Count(c => c.DeletedAt == null),
 
-                // oceny: 👍/👎 osobno, wynik netto i głos zalogowanego użytkownika (null = brak głosu)
                 Upvotes = p.Ratings.Count(r => r.Value > 0),
                 Downvotes = p.Ratings.Count(r => r.Value < 0),
                 Score = p.Ratings.Sum(r => (int)r.Value),
@@ -103,22 +98,14 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
         if (post == null)
         {
-            return NotFound(new
-            {
-                message = "Nie znaleziono posta."
-            });
+            return NotFound(new { message = "Nie znaleziono posta." });
         }
 
         return Ok(post);
     }
 
-    // endpointy są publiczne – gdy ktoś przyśle token, User jest i tak uzupełniony
     private Guid? CurrentUserId() =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
-
-    // =====================================
-    // KATEGORIE
-    // =====================================
 
     [HttpGet("categories")]
     [AllowAnonymous]
@@ -138,44 +125,28 @@ public class PostsController(ForumDbContext db) : ControllerBase
         return Ok(categories);
     }
 
-    // =====================================
-    // TWORZENIE POSTA
-    // =====================================
-
     [HttpPost]
     [Authorize]
-    public async Task<IActionResult> CreatePost(
-        [FromBody] CreatePostRequest request)
+    public async Task<IActionResult> CreatePost([FromBody] CreatePostRequest request)
     {
-        var userIdValue = User.FindFirstValue(
-            ClaimTypes.NameIdentifier
-        );
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (!Guid.TryParse(userIdValue, out var userId))
             return Unauthorized();
 
         if (string.IsNullOrWhiteSpace(request.Title))
         {
-            return BadRequest(new
-            {
-                message = "Podaj tytuł posta."
-            });
+            return BadRequest(new { message = "Podaj tytuł posta." });
         }
 
         if (request.Title.Trim().Length > 200)
         {
-            return BadRequest(new
-            {
-                message = "Tytuł jest za długi."
-            });
+            return BadRequest(new { message = "Tytuł jest za długi." });
         }
 
         if (string.IsNullOrWhiteSpace(request.Content))
         {
-            return BadRequest(new
-            {
-                message = "Podaj treść posta."
-            });
+            return BadRequest(new { message = "Podaj treść posta." });
         }
 
         var categoryExists = await db.Categories
@@ -183,22 +154,17 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
         if (!categoryExists)
         {
-            return BadRequest(new
-            {
-                message = "Nieprawidłowa kategoria."
-            });
+            return BadRequest(new { message = "Nieprawidłowa kategoria." });
         }
 
         var userExists = await db.Users
             .AnyAsync(u =>
                 u.Id == userId &&
-                u.DeletedAt == null
-            );
+                u.DeletedAt == null);
 
         if (!userExists)
             return Unauthorized();
 
-        // wyciszony użytkownik może czytać forum, ale nie może pisać
         if (await db.IsMutedAsync(userId, DateTime.UtcNow))
         {
             return StatusCode(StatusCodes.Status403Forbidden, new
@@ -233,8 +199,7 @@ public class PostsController(ForumDbContext db) : ControllerBase
                 post.Content,
                 post.CategoryId,
                 post.CreatedAt
-            }
-        );
+            });
     }
 }
 
