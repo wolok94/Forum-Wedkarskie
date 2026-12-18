@@ -18,7 +18,8 @@
         #searchInput
         type="search"
         placeholder="Szukaj tematów, np. szczupak, przynęta…"
-        (input)="search(searchInput.value)"
+        [value]="searchText"
+        (keyup.enter)="search(searchInput.value)"
       >
 
       <button
@@ -191,7 +192,11 @@
 
           <div class="empty-state">
 
-            <p>Brak tematów do wyświetlenia.</p>
+            @if (searchText) {
+              <p>Brak wyników dla „{{ searchText }}”.</p>
+            } @else {
+              <p>Brak tematów do wyświetlenia.</p>
+            }
 
           </div>
 

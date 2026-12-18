@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { API_URL } from './api';
 
 // =====================================
@@ -109,10 +109,17 @@ export class ForumService {
   // POBIERANIE WSZYSTKICH POSTÓW
   // =====================================
 
-  getPosts() {
+  getPosts(search?: string) {
+
+    let params = new HttpParams();
+
+    if (search?.trim()) {
+      params = params.set('search', search.trim());
+    }
 
     return this.http.get<ForumPost[]>(
-      `${API_URL}/api/posts`
+      `${API_URL}/api/posts`,
+      { params }
     );
   }
 

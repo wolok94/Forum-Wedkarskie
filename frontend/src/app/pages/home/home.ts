@@ -99,14 +99,14 @@ export class Home implements OnInit {
   }
 
   // =====================================
-  // POBIERANIE POSTÓW
+  // POBIERANIE POSTÓW (z wyszukiwaniem po stronie serwera)
   // =====================================
 
   loadPosts(): void {
     this.loading = true;
     this.error = '';
 
-    this.forumService.getPosts().subscribe({
+    this.forumService.getPosts(this.searchText || undefined).subscribe({
 
       next: (posts) => {
         this.posts = posts;
@@ -162,27 +162,18 @@ export class Home implements OnInit {
   }
 
   // =====================================
-  // FILTROWANIE POSTÓW
+  // FILTROWANIE PO KATEGORII
+  // (wyszukiwanie tekstowe robi już serwer)
   // =====================================
 
   get filteredPosts(): ForumPost[] {
-    const query = this.searchText
-      .trim()
-      .toLowerCase();
+    if (!this.selectedCategory) {
+      return this.posts;
+    }
 
-    return this.posts.filter(post => {
-
-      const matchesCategory =
-        !this.selectedCategory ||
-        post.category === this.selectedCategory;
-
-      const matchesSearch =
-        !query ||
-        post.title.toLowerCase().includes(query) ||
-        post.content.toLowerCase().includes(query);
-
-      return matchesCategory && matchesSearch;
-    });
+    return this.posts.filter(
+      post => post.category === this.selectedCategory
+    );
   }
 
   // =====================================
@@ -199,8 +190,8 @@ export class Home implements OnInit {
   // =====================================
 
   search(value: string): void {
-    this.searchText = value;
-    this.cdr.markForCheck();
+    this.searchText = value.trim();
+    this.loadPosts();
   }
 
   // =====================================
