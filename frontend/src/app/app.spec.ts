@@ -1,24 +1,13 @@
-import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { all, render, setupTestBed } from './testing/test-helpers';
 
 describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    })
-      .compileComponents();
-  });
+  beforeEach(setupTestBed);
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
+  it('pokazuje nagłówek i miejsce na stronę z routera', async () => {
+    const fixture = await render(App);
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, frontend');
+    expect(all(fixture, 'app-header')).toHaveLength(1);
+    expect(all(fixture, 'router-outlet')).toHaveLength(1);
   });
 });
