@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using backend.Data;
 using backend.Entities;
 using backend.Services;
@@ -24,10 +25,12 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var term = search.Trim().ToLower();
+            // lower() w SQLite nie zmienia polskich znaków (Ł, Ż, Ś...), dlatego REGEXP,
+            // który EF Core wykonuje w .NET; Escape sprawia, że szukamy zwykłego tekstu
+            var pattern = "(?i)" + Regex.Escape(search.Trim());
             query = query.Where(p =>
-                p.Title.ToLower().Contains(term) ||
-                p.Content.ToLower().Contains(term));
+                Regex.IsMatch(p.Title, pattern) ||
+                Regex.IsMatch(p.Content, pattern));
         }
 
         var posts = await query
