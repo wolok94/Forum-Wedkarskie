@@ -1,0 +1,56 @@
+<main class="container">
+  <h1>Zgłoszenia treści</h1>
+
+  <div class="toolbar">
+    <label>Status
+      <select [ngModel]="status()" (ngModelChange)="status.set($event); load()">
+        <option value="Pending">Oczekujące</option>
+        <option value="Resolved">Rozpatrzone</option>
+        <option value="Rejected">Odrzucone</option>
+        <option value="">Wszystkie</option>
+      </select>
+    </label>
+  </div>
+
+  @if (error()) { <p class="error">{{ error() }}</p> }
+
+  <table>
+    <thead>
+      <tr><th>Data</th><th>Zgłaszający</th><th>Treść</th><th>Powód</th><th>Opis</th><th>Status</th><th>Akcje</th></tr>
+    </thead>
+    <tbody>
+      @for (r of reports(); track r.id) {
+        <tr>
+          <td>{{ r.createdAt | date:'short' }}</td>
+          <td>{{ r.reporterUsername }}</td>
+          <td class="target">
+            <a [href]="postRoute + '/' + r.targetPostId + (r.commentId ? '#comment-' + r.commentId : '')"
+               target="_blank">
+              {{ r.postId ? 'Post' : 'Komentarz' }}
+            </a>
+            @if (r.targetTitle) { <div class="target-title">{{ r.targetTitle }}</div> }
+            <div class="target-excerpt">{{ r.targetContent }}</div>
+          </td>
+          <td>{{ reasonLabels[r.reason] ?? r.reason }}</td>
+          <td class="desc">{{ r.description }}</td>
+          <td>
+            @switch (r.status) {
+              @case ('Pending') { <span class="badge mute">Oczekuje</span> }
+              @case ('Resolved') { <span class="badge ok">Rozpatrzone</span> }
+              @case ('Rejected') { <span class="badge ban">Odrzucone</span> }
+            }
+          </td>
+          <td class="actions">
+            @if (r.status === 'Pending') {
+              <button type="button" (click)="resolve(r)">Rozpatrz</button>
+              <button type="button" (click)="reject(r)">Odrzuć</button>
+              <button type="button" class="danger" (click)="removeContent(r)">Usuń treść</button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7">Brak zgłoszeń.</td></tr>
+      }
+    </tbody>
+  </table>
+</main>

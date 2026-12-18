@@ -50,16 +50,16 @@ public class ReportService(ForumDbContext db) : IReportService
             return new ReportResult(false, Conflict: true, Error: "Już zgłosiłeś tę treść.");
         }
 
-        return new ReportResult(true, await Query().FirstAsync(x => x.Id == report.Id));
+        return new ReportResult(true, await ProjectOneAsync(report.Id));
     }
 
     public async Task<IReadOnlyList<ReportDto>> GetAsync(ReportStatus? status)
     {
-        var query = Query();
+        var query = db.Reports.AsQueryable();
         if (status is not null)
-            query = query.Where(r => r.Status == status);
+            query = query.Where(r => r.Status == status.Value);
 
-        return await query.OrderByDescending(r => r.CreatedAt).ToListAsync();
+        return await Project(query.OrderByDescending(r => r.CreatedAt)).ToListAsync();
     }
 
     public async Task<ReportResult> UpdateStatusAsync(Guid id, UpdateReportStatusRequest request, Guid reviewerId)
@@ -75,12 +75,61 @@ public class ReportService(ForumDbContext db) : IReportService
         report.ReviewedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
 
-        return new ReportResult(true, await Query().FirstAsync(x => x.Id == id));
+        return new ReportResult(true, await ProjectOneAsync(id));
     }
 
-    private IQueryable<ReportDto> Query() =>
-        db.Reports.Select(r => new ReportDto(
+    public async Task<ReportResult> RemoveContentAsync(Guid id, Guid moderatorId)
+    {
+        var report = await db.Reports.FirstOrDefaultAsync(r => r.Id == id);
+        if (report is null) return new ReportResult(false, NotFound: true, Error: "Zgłoszenie nie istnieje.");
+
+        var now = DateTime.UtcNow;
+
+        if (report.PostId is { } postId)
+        {
+            await db.Posts
+                .Where(p => p.Id == postId && p.DeletedAt == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(p => p.DeletedAt, now)
+                    .SetProperty(p => p.DeletedById, moderatorId));
+
+            // wszystkie oczekujące zgłoszenia tego posta od razu rozpatrzone
+            await db.Reports
+                .Where(r => r.PostId == postId && r.Status == ReportStatus.Pending)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.Status, ReportStatus.Resolved)
+                    .SetProperty(r => r.ReviewedById, moderatorId)
+                    .SetProperty(r => r.ReviewedAt, now));
+        }
+        else if (report.CommentId is { } commentId)
+        {
+            await db.Comments
+                .Where(c => c.Id == commentId && c.DeletedAt == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(c => c.DeletedAt, now)
+                    .SetProperty(c => c.DeletedById, moderatorId));
+
+            await db.Reports
+                .Where(r => r.CommentId == commentId && r.Status == ReportStatus.Pending)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.Status, ReportStatus.Resolved)
+                    .SetProperty(r => r.ReviewedById, moderatorId)
+                    .SetProperty(r => r.ReviewedAt, now));
+        }
+
+        return new ReportResult(true, await ProjectOneAsync(id));
+    }
+
+    // filtr po encji, DOPIERO potem rzutowanie na DTO
+    private Task<ReportDto> ProjectOneAsync(Guid id) =>
+        Project(db.Reports.Where(r => r.Id == id)).FirstAsync();
+
+    private static IQueryable<ReportDto> Project(IQueryable<Report> query) =>
+        query.Select(r => new ReportDto(
             r.Id, r.ReporterId, r.Reporter.Username,
             r.PostId, r.CommentId, r.Reason, r.Description,
-            r.Status, r.CreatedAt, r.ReviewedById, r.ReviewedAt));
+            r.Status, r.CreatedAt, r.ReviewedById, r.ReviewedAt,
+            r.PostId ?? r.Comment!.PostId,
+            r.Post != null ? r.Post.Title : null,
+            r.Post != null ? r.Post.Content : r.Comment!.Content));
 }

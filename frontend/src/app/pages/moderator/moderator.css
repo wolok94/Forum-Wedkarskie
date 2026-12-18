@@ -17,3 +17,24 @@ button.link { background: none; color: #0b5c7a; text-decoration: underline; }
 .dialog label { display: grid; gap: 0.25rem; }
 .dialog input, .dialog select, .dialog textarea { padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.top-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding: 12px 16px;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .06);
+}
+
+.top-nav a {
+    color: #0b5c7a;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.top-nav a:hover {
+    text-decoration: underline;
+}

@@ -1,7 +1,5 @@
 ﻿using backend.Entities.Enums;
 
-namespace backend.DTOs.Reports;
-
 public record ReportDto(
     Guid Id,
     Guid ReporterId,
@@ -13,4 +11,7 @@ public record ReportDto(
     ReportStatus Status,
     DateTime CreatedAt,
     Guid? ReviewedById,
-    DateTime? ReviewedAt);
+    DateTime? ReviewedAt,
+    Guid TargetPostId,
+    string? TargetTitle,
+    string TargetContent);

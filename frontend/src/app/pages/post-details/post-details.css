@@ -201,3 +201,7 @@ button:disabled {
     padding-top: 16px;
     border-top: 1px solid #e2e8f0;
 }
+.comment-highlight {
+    outline: 2px solid #0b5c7a;
+    background: #eef6fa;
+}

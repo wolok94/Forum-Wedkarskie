@@ -11,6 +11,7 @@ import { PostDetails } from './pages/post-details/post-details';
 import { CreatePost } from './pages/create-post/create-post';
 
 import { Profile } from './pages/profile/profile';
+import { Reports } from './pages/reports/reports';
 
 export const routes: Routes = [
 
@@ -55,6 +56,9 @@ export const routes: Routes = [
     path: 'profile',
     component: Profile,
     title: 'Mój profil'
-  }
+  },
+  { path: 'reports', 
+    component: Reports, 
+    canActivate: [moderatorGuard] },
 
 ];

@@ -43,4 +43,16 @@ public class ReportsController(IReportService reportService) : ControllerBase
         if (result.NotFound) return NotFound(new { error = result.Error });
         return BadRequest(new { error = result.Error });
     }
+
+    [HttpPatch("{id:guid}/remove-content")]
+    [Authorize(Policy = Policies.ModeratorOrAdmin)]
+    public async Task<IActionResult> RemoveContent(Guid id)
+    {
+        var moderatorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var result = await reportService.RemoveContentAsync(id, moderatorId);
+
+        if (result.Success) return Ok(result.Report);
+        if (result.NotFound) return NotFound(new { error = result.Error });
+        return BadRequest(new { error = result.Error });
+    }
 }

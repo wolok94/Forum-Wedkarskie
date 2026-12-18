@@ -23,6 +23,7 @@ import {
 
 import { UserAvatar } from '../../shared/user-avatar/user-avatar';
 import { VoteButtons } from '../../shared/vote-buttons/vote-buttons';
+import { ReportDialog } from '../../shared/report-dialog/report-dialog/report-dialog';
 
 @Component({
   selector: 'app-post-details',
@@ -31,7 +32,8 @@ import { VoteButtons } from '../../shared/vote-buttons/vote-buttons';
     FormsModule,
     RouterLink,
     UserAvatar,
-    VoteButtons
+    VoteButtons,
+    ReportDialog
   ],
   templateUrl: './post-details.html',
   styleUrl: './post-details.css'
@@ -41,6 +43,8 @@ export class PostDetails implements OnInit {
   post: ForumPost | null = null;
 
   comments: ForumComment[] = [];
+
+  highlightedCommentId: string | null = null;
 
   newComment = '';
 
@@ -52,6 +56,9 @@ export class PostDetails implements OnInit {
   commentError = '';
 
   postId = '';
+
+  // Zgłaszanie treści
+  reportSent = false;
 
   private auth = inject(AuthStore);
 
@@ -70,10 +77,25 @@ export class PostDetails implements OnInit {
   }
 
   // ============================
+  // ID ZALOGOWANEGO UŻYTKOWNIKA
+  // (do ukrycia "Zgłoś" przy własnej treści)
+  // ============================
+
+  get currentUserId(): string | null {
+    return this.auth.user()?.userId ?? null;
+  }
+
+  // ============================
   // INICJALIZACJA
   // ============================
 
   ngOnInit(): void {
+
+    // fragment adresu (#comment-<id>) wskazuje zgłoszony komentarz
+    this.route.fragment.subscribe(f => {
+      this.highlightedCommentId =
+        f?.startsWith('comment-') ? f.substring('comment-'.length) : null;
+    });
 
     this.route.paramMap.subscribe(params => {
 
@@ -85,6 +107,8 @@ export class PostDetails implements OnInit {
 
       this.error = '';
       this.commentError = '';
+
+      this.reportSent = false;
 
       this.loading = true;
       this.loadingComments = false;
@@ -166,6 +190,15 @@ export class PostDetails implements OnInit {
         this.loadingComments = false;
 
         this.cdr.markForCheck();
+
+        // przewiń do zgłoszonego komentarza, jeśli wskazany w adresie
+        if (this.highlightedCommentId) {
+          setTimeout(() => {
+            document
+              .getElementById('comment-' + this.highlightedCommentId)
+              ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100);
+        }
       },
 
       error: err => {

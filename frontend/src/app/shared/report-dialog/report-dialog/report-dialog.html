@@ -1,0 +1,30 @@
+<button type="button" class="report-btn" (click)="show()">Zgłoś</button>
+
+@if (open()) {
+  <div class="overlay">
+    <form class="dialog" (ngSubmit)="submit()">
+      <h2>Zgłoś treść</h2>
+
+      <label>Powód
+        <select name="reason" [ngModel]="reason()" (ngModelChange)="reason.set($event)">
+          @for (r of reasons; track r.value) {
+            <option [value]="r.value">{{ r.label }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Opis @if (reason() === 'Other') { <span class="req">*</span> }
+        <textarea name="description" rows="3" maxlength="1000" [(ngModel)]="description"
+                  placeholder="Opisz problem (wymagane dla „Inne”)"></textarea>
+      </label>
+
+      @if (error()) { <p class="error">{{ error() }}</p> }
+
+      <div class="dialog-actions">
+        <button type="button" (click)="cancel()">Anuluj</button>
+        <button type="submit" class="primary" [disabled]="submitting()">Wyślij zgłoszenie</button>
+      </div>
+    </form>
+  </div>
+}

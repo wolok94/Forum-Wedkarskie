@@ -1,4 +1,3 @@
-
 <div class="post-container">
 
   <a routerLink="/" class="back-link">
@@ -14,6 +13,10 @@
   }
 
   @if (post) {
+
+    @if (reportSent) {
+      <p class="report-info">Dziękujemy, zgłoszenie zostało wysłane do moderacji.</p>
+    }
 
     <!-- NAGŁÓWEK POSTA -->
 
@@ -69,6 +72,13 @@
         [myVote]="post.myVote"
       />
 
+      <!-- ZGŁOSZENIE POSTA -->
+      @if (isLoggedIn && post.authorId !== currentUserId) {
+        <div class="report-row">
+          <app-report-dialog [postId]="post.id" (reported)="reportSent = true" />
+        </div>
+      }
+
     </div>
 
     <!-- KOMENTARZE -->
@@ -93,7 +103,9 @@
 
         @for (comment of comments; track comment.id) {
 
-          <div class="comment">
+          <div class="comment"
+               [id]="'comment-' + comment.id"
+               [class.comment-highlight]="highlightedCommentId === comment.id">
 
             <!-- AUTOR KOMENTARZA -->
 
@@ -133,6 +145,13 @@
               [downvotes]="comment.downvotes"
               [myVote]="comment.myVote"
             />
+
+            <!-- ZGŁOSZENIE KOMENTARZA -->
+            @if (isLoggedIn && comment.authorId !== currentUserId) {
+              <div class="report-row">
+                <app-report-dialog [commentId]="comment.id" (reported)="reportSent = true" />
+              </div>
+            }
 
           </div>
 

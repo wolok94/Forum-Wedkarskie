@@ -11,4 +11,5 @@ public interface IReportService
     Task<ReportResult> CreateAsync(CreateReportRequest request, Guid reporterId);
     Task<IReadOnlyList<ReportDto>> GetAsync(ReportStatus? status);
     Task<ReportResult> UpdateStatusAsync(Guid id, UpdateReportStatusRequest request, Guid reviewerId);
+    Task<ReportResult> RemoveContentAsync(Guid id, Guid moderatorId);
 }
