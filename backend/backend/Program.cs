@@ -44,10 +44,12 @@ builder.Services.AddAppAuthorization();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ISessionService, SessionService>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 
 // 2FA: kody e-mail. Bez skonfigurowanego Smtp:Host kod jest wypisywany w konsoli backendu.
 builder.Services.Configure<TwoFactorOptions>(builder.Configuration.GetSection(TwoFactorOptions.Section));
-builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.Section));
+builder.Services.Configure<SmtpOptions>(
+    builder.Configuration.GetSection(SmtpOptions.Section));
 if (builder.Configuration.GetSection(SmtpOptions.Section).Get<SmtpOptions>()?.IsConfigured == true)
     builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 else
@@ -60,7 +62,7 @@ builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
     p.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()
         .AllowCredentials()));   // ciasteczko z refresh tokenem (/api/auth/refresh, /logout)
 
-var app = builder.Build();
+var app = builder.Build();  
 
 // This thing uses the /Data/DatabaseSeeder.cs class in order to fill the database with test data.
 using (var scope = app.Services.CreateScope())

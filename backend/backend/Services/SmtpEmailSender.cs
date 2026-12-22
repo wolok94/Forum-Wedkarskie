@@ -8,24 +8,42 @@ using MimeKit;
 
 namespace backend.Services;
 
-// Wysyłka prawdziwych maili – używana, gdy w konfiguracji ustawiono Smtp:Host.
-public class SmtpEmailSender(IOptions<SmtpOptions> options) : IEmailSender
+public class SmtpEmailSender(IOptions<SmtpOptions> options, ILogger<SmtpEmailSender> logger) : IEmailSender
 {
-    private readonly SmtpOptions _smtp = options.Value;
+    private readonly SmtpOptions _opt = options.Value;
 
-    public async Task SendAsync(string to, string subject, string body, CancellationToken ct = default)
+    public async Task SendAsync(string to, string subject, string body, CancellationToken token = default)
     {
         var message = new MimeMessage();
-        message.From.Add(new MailboxAddress(_smtp.FromName, string.IsNullOrWhiteSpace(_smtp.From) ? _smtp.Username : _smtp.From));
+        message.From.Add(new MailboxAddress(_opt.FromName, _opt.From));
         message.To.Add(MailboxAddress.Parse(to));
         message.Subject = subject;
         message.Body = new TextPart("plain") { Text = body };
 
-        using var client = new SmtpClient();
-        await client.ConnectAsync(_smtp.Host, _smtp.Port, SecureSocketOptions.Auto, ct);
-        if (!string.IsNullOrEmpty(_smtp.Username))
-            await client.AuthenticateAsync(_smtp.Username, _smtp.Password, ct);
-        await client.SendAsync(new SendRequest(message), ct);
-        await client.DisconnectAsync(true, ct);
+        using var client = new SmtpClient(new ProtocolLogger("smtp.log"));
+        try
+        {
+            var secure = _opt.Port == 465
+                ? SecureSocketOptions.SslOnConnect
+                : SecureSocketOptions.StartTls;
+
+            await client.ConnectAsync(_opt.Host, _opt.Port, secure, token);
+            await client.AuthenticateAsync(_opt.Username, _opt.Password, token);
+            await client.SendAsync(message, token);
+        }
+        finally
+        {
+            await client.DisconnectAsync(true, token);
+        }
+
+        logger.LogInformation("Wysłano e-mail do {To}", to);
     }
+
+    public Task SendTwoFactorCodeAsync(string to, string code) =>
+        SendAsync(
+            to,
+            "Twój kod logowania",
+            $"Twój jednorazowy kod logowania to: {code}\n\n" +
+            "Kod jest ważny przez 10 minut. Jeśli to nie Ty próbowałeś się zalogować, zignoruj tę wiadomość.",
+            CancellationToken.None);
 }

@@ -10,4 +10,10 @@ public class ConsoleEmailSender(ILogger<ConsoleEmailSender> logger) : IEmailSend
         logger.LogWarning("[DEV E-MAIL] Do: {To} | Temat: {Subject}\n{Body}", to, subject, body);
         return Task.CompletedTask;
     }
+
+    public Task SendTwoFactorCodeAsync(string to, string code)
+    {
+        logger.LogWarning("[DEV E-MAIL] Do: {To} | Kod: {Code}", to, code);
+        return Task.CompletedTask;
+    }
 }
