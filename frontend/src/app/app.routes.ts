@@ -13,6 +13,9 @@ import { CreatePost } from './pages/create-post/create-post';
 import { Profile } from './pages/profile/profile';
 import { Reports } from './pages/reports/reports';
 
+// NOWA PODSTRONA REGULAMINU
+import { Regulamin } from './pages/regulamin/regulamin';
+
 export const routes: Routes = [
 
   {
@@ -57,8 +60,19 @@ export const routes: Routes = [
     component: Profile,
     title: 'Mój profil'
   },
-  { path: 'reports', 
-    component: Reports, 
-    canActivate: [moderatorGuard] },
+
+  {
+    path: 'reports',
+    component: Reports,
+    canActivate: [moderatorGuard],
+    title: 'Zgłoszenia'
+  },
+
+  // NOWA TRASA
+  {
+    path: 'regulamin',
+    component: Regulamin,
+    title: 'Regulamin forum'
+  }
 
 ];

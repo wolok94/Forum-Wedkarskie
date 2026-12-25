@@ -1,0 +1,89 @@
+:host {
+  display: block;
+  padding: 30px 16px;
+}
+
+.regulamin-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 40px;
+
+  background: #ffffff;
+  border-radius: 14px;
+
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+
+  font-family: Arial, Helvetica, sans-serif;
+  color: #243746;
+}
+
+.regulamin-header {
+  text-align: center;
+  margin-bottom: 40px;
+  padding-bottom: 25px;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.regulamin-header h1 {
+  font-size: 32px;
+  color: #005b78;
+  margin-bottom: 12px;
+}
+
+.regulamin-header p {
+  color: #64748b;
+  font-size: 16px;
+}
+
+section {
+  margin-bottom: 28px;
+  padding: 20px 24px;
+
+  background: #f8fafc;
+  border-left: 4px solid #0084a8;
+  border-radius: 8px;
+}
+
+section h2 {
+  color: #005b78;
+  font-size: 21px;
+  margin-bottom: 18px;
+}
+
+section ol {
+  padding-left: 24px;
+}
+
+section li {
+  margin-bottom: 12px;
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+.regulamin-footer {
+  text-align: center;
+  margin-top: 35px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e7eb;
+
+  color: #64748b;
+  font-size: 13px;
+}
+
+@media (max-width: 768px) {
+  .regulamin-container {
+    padding: 20px;
+  }
+
+  .regulamin-header h1 {
+    font-size: 25px;
+  }
+
+  section {
+    padding: 16px;
+  }
+
+  section h2 {
+    font-size: 18px;
+  }
+}
