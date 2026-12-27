@@ -69,10 +69,9 @@ public class AuthService(ForumDbContext db, ISessionService sessions, ITwoFactor
 
         var identifier = login.Length > 255 ? login[..255] : login;
 
-        // Po serii błędnych haseł nie sprawdzamy już hasła wcale, więc zgadywanie nic nie da.
-        // Ten sam komunikat dla istniejących i nieistniejących kont – blokada nie zdradza, czy login jest w bazie.
-        if (await LockoutSecondsAsync(user?.Id, identifier) is { } wait)
-            return new AuthResult(false, Error: "Zbyt wiele nieudanych prób logowania. Spróbuj ponownie później.",
+        // Po serii błędnych haseł z jednego adresu nie sprawdzamy już z niego hasła wcale, więc zgadywanie nic nie da.
+        if (await LockoutSecondsAsync(ipAddress) is { } wait)
+            return new AuthResult(false, Error: "Zbyt wiele nieudanych prób logowania z tego adresu. Spróbuj ponownie później.",
                 RetryAfterSeconds: wait);
 
         var passwordOk = BCrypt.Net.BCrypt.Verify(request.Password, user?.PasswordHash ?? DummyHash);
@@ -124,30 +123,18 @@ public class AuthService(ForumDbContext db, ISessionService sessions, ITwoFactor
         return new AuthResult(true, await sessions.StartAsync(user.Id, user.Username, user.RoleName, ipAddress));
     }
 
-    // Ile sekund konto jest jeszcze zablokowane, albo null. Liczą się błędne hasła z ostatnich LockoutMinutes,
-    // ale tylko te po ostatnim udanym logowaniu. Dla istniejącego konta liczymy po jego id (nick i e-mail razem),
-    // dla nieistniejącego po wpisanym loginie.
-    private async Task<int?> LockoutSecondsAsync(Guid? userId, string identifier)
+    // Ile sekund adres IP jest jeszcze zablokowany, albo null. Liczą się błędne hasła z tego adresu
+    // z ostatnich LockoutMinutes, do dowolnych kont. Blokujemy adres, a nie konto, żeby nikt nie mógł
+    // celowo zablokować cudzego konta. Udane logowanie NIE zeruje licznika: inaczej ktoś z własnym kontem
+    // mógłby logować się na nie co kilka prób i zgadywać cudze hasła bez końca.
+    private async Task<int?> LockoutSecondsAsync(string ipAddress)
     {
         var now = DateTime.UtcNow;
         var since = now.AddMinutes(-_lockout.LockoutMinutes);
-        var events = db.SecurityEvents.AsNoTracking();
+        var ip = ipAddress.Length > 45 ? ipAddress[..45] : ipAddress;   // tak, jak zapisuje AddSecurityEvent
 
-        IQueryable<SecurityEvent> failures;
-        if (userId is { } id)
-        {
-            var lastSuccess = await events.Where(e => e.UserId == id && e.EventType == SecurityEventTypes.LoginOk)
-                .MaxAsync(e => (DateTime?)e.CreatedAt);
-            if (lastSuccess > since) since = lastSuccess.Value;
-            failures = events.Where(e => e.UserId == id);
-        }
-        else
-        {
-            failures = events.Where(e => e.UserId == null && e.Identifier == identifier);
-        }
-
-        var recent = await failures
-            .Where(e => e.EventType == SecurityEventTypes.LoginFailed && e.CreatedAt > since)
+        var recent = await db.SecurityEvents.AsNoTracking()
+            .Where(e => e.IpAddress == ip && e.EventType == SecurityEventTypes.LoginFailed && e.CreatedAt > since)
             .OrderByDescending(e => e.CreatedAt)
             .Select(e => e.CreatedAt)
             .Take(_lockout.MaxFailedAttempts)

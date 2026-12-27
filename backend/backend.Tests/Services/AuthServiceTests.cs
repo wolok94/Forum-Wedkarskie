@@ -91,24 +91,30 @@ public class AuthServiceTests : DatabaseTest
         Assert.Equal("moderator", result.Session!.Response.Role);
     }
 
+    // ===== blokada po błędnych hasłach (raport bezpieczeństwa F-04) =====
+
+    private const string OtherIp = "203.0.113.7";
+
     [Fact]
-    public async Task Login_AfterFiveWrongPasswords_RejectsEvenCorrectPassword()
+    public async Task Login_AfterFiveWrongPasswordsFromOneAddress_BlocksThatAddressOnly()
     {
         await AddUserAsync("marek");
+        await AddUserAsync("ania");
 
-        // nick i e-mail to to samo konto – liczą się razem
-        for (var i = 0; i < 5; i++)
-            await Auth().LoginAsync(Credentials(i % 2 == 0 ? "marek" : "marek@forum.test", "ZleHaslo1"), Ip);
+        // błędne hasła do różnych kont, także nieistniejących, liczą się razem
+        foreach (var login in new[] { "marek", "ania", "nikt", "marek@forum.test", "ania" })
+            await Auth().LoginAsync(Credentials(login, "ZleHaslo1"), Ip);
 
-        var locked = await Auth().LoginAsync(Credentials("marek"), Ip);
+        var blocked = await Auth().LoginAsync(Credentials("marek"), Ip);
+        Assert.False(blocked.Success);
+        Assert.InRange(blocked.RetryAfterSeconds!.Value, 14 * 60, 15 * 60);
 
-        Assert.False(locked.Success);
-        Assert.InRange(locked.RetryAfterSeconds!.Value, 14 * 60, 15 * 60);
-        Assert.Equal(0, await NewDb().UserSessions.CountAsync());
+        // samo konto nie jest zablokowane – z innego adresu właściciel się zaloguje
+        Assert.True((await Auth().LoginAsync(Credentials("marek"), OtherIp)).Success);
     }
 
     [Fact]
-    public async Task Login_Lockout_EndsAfterLockoutTime()
+    public async Task Login_AddressBlock_EndsAfterLockoutTime()
     {
         await AddUserAsync("marek");
         for (var i = 0; i < 5; i++)
@@ -121,34 +127,18 @@ public class AuthServiceTests : DatabaseTest
     }
 
     [Fact]
-    public async Task Login_SuccessfulLogin_ResetsFailedAttempts()
+    public async Task Login_SuccessfulLogin_DoesNotResetCounterOfAddress()
     {
-        await AddUserAsync("marek");
+        // inaczej wystarczyłoby co 4 próby zalogować się na własne konto i zgadywać dalej
+        await AddUserAsync("atakujacy");
+        await AddUserAsync("ofiara");
         for (var i = 0; i < 4; i++)
-            await Auth().LoginAsync(Credentials("marek", "ZleHaslo1"), Ip);
-        Assert.True((await Auth().LoginAsync(Credentials("marek"), Ip)).Success);
+            await Auth().LoginAsync(Credentials("ofiara", "ZleHaslo1"), Ip);
+        Assert.True((await Auth().LoginAsync(Credentials("atakujacy"), Ip)).Success);
 
-        for (var i = 0; i < 4; i++)
-            await Auth().LoginAsync(Credentials("marek", "ZleHaslo1"), Ip);
+        await Auth().LoginAsync(Credentials("ofiara", "ZleHaslo1"), Ip);
 
-        Assert.True((await Auth().LoginAsync(Credentials("marek"), Ip)).Success);
-    }
-
-    [Fact]
-    public async Task Login_Lockout_LooksTheSameForUnknownLogin()
-    {
-        await AddUserAsync("marek");
-        for (var i = 0; i < 5; i++)
-        {
-            await Auth().LoginAsync(Credentials("marek", "ZleHaslo1"), Ip);
-            await Auth().LoginAsync(Credentials("nikt", "ZleHaslo1"), Ip);
-        }
-
-        var existing = await Auth().LoginAsync(Credentials("marek", "ZleHaslo1"), Ip);
-        var unknown = await Auth().LoginAsync(Credentials("nikt", "ZleHaslo1"), Ip);
-
-        Assert.Equal(existing.Error, unknown.Error);
-        Assert.NotNull(unknown.RetryAfterSeconds);
+        Assert.False((await Auth().LoginAsync(Credentials("ofiara"), Ip)).Success);
     }
 
     [Fact]

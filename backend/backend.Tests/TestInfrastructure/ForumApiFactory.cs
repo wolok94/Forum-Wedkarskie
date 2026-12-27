@@ -38,6 +38,7 @@ public class ForumApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimits:AuthPerMinute", "100000");
         builder.UseSetting("RateLimits:PasswordChecksPer15Minutes", "100000");
         builder.UseSetting("RateLimits:WritesPerMinute", "100000");
+        builder.UseSetting("LoginProtection:MaxFailedAttempts", "100000");   // blokadę adresu sprawdza AuthServiceTests
 
         builder.ConfigureTestServices(services =>
         {
