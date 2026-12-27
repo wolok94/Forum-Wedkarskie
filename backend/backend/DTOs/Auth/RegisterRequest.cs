@@ -5,9 +5,13 @@
 
     public class RegisterRequest : IValidatableObject
     {
+        // Wspólne z edycją profilu (ProfileController). Bez @ i kropek nick nie może udawać adresu e-mail,
+        // a logowanie przyjmuje nick albo e-mail.
+        public const string UsernamePattern = "^[A-Za-z0-9_]{3,30}$";
+        public const string UsernameError = "Nazwa użytkownika musi mieć 3–30 znaków i może zawierać tylko litery, cyfry i _.";
+
         [Required(ErrorMessage = "Nazwa użytkownika jest wymagana.")]
-        [RegularExpression("^[A-Za-z0-9_]{3,30}$",
-            ErrorMessage = "Nazwa użytkownika musi mieć 3–30 znaków i może zawierać tylko litery, cyfry i _.")]
+        [RegularExpression(UsernamePattern, ErrorMessage = UsernameError)]
         public string Username { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "E-mail jest wymagany.")]

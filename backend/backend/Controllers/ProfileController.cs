@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using backend.Data;
+using backend.DTOs.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -99,11 +101,11 @@ public class ProfileController(
             });
         }
 
-        if (username.Length < 3 || username.Length > 30)
+        if (!Regex.IsMatch(username, RegisterRequest.UsernamePattern))
         {
             return BadRequest(new
             {
-                message = "Nick musi mieć od 3 do 30 znaków."
+                message = RegisterRequest.UsernameError
             });
         }
 
@@ -118,8 +120,8 @@ public class ProfileController(
         }
 
         var usernameExists = await db.Users.AnyAsync(u =>
+            // także usunięte konta: ich nick nadal zajmuje unikalny indeks w bazie
             u.Id != userId.Value &&
-            u.DeletedAt == null &&
             u.Username.ToLower() == username.ToLower()
         );
 

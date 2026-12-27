@@ -135,8 +135,9 @@ export class Profile implements OnInit {
     const username = this.username.trim();
     const bio = this.bio.trim();
 
-    if (username.length < 3 || username.length > 30) {
-      this.error = 'Nick musi mieć od 3 do 30 znaków.';
+    // ta sama reguła co przy rejestracji: bez @ i kropek nick nie może udawać cudzego e-maila
+    if (!/^[A-Za-z0-9_]{3,30}$/.test(username)) {
+      this.error = 'Nazwa użytkownika musi mieć 3–30 znaków i może zawierać tylko litery, cyfry i _.';
       return;
     }
 

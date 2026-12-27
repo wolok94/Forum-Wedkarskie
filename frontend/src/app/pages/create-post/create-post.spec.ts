@@ -78,9 +78,8 @@ describe('CreatePost', () => {
     expect(page.loading).toBe(false);
   });
 
-  // ZNANY BŁĄD (dwa testy niżej): aplikacja działa bez zone.js, więc po odpowiedzi serwera trzeba wywołać
-  // cdr.markForCheck() (jak w Home) albo użyć signal(). CreatePost tego nie robi i widok się nie odświeża:
-  // lista kategorii zostaje zablokowana, a przycisk stoi na "Publikowanie...". Testy NIE PRZECHODZĄ, dopóki nie zostanie to poprawione.
+  // Dwa testy niżej: aplikacja działa bez zone.js, więc po odpowiedzi serwera widok trzeba odświeżyć ręcznie
+  // (cdr.markForCheck() albo signal()). Bez tego lista kategorii zostawała zablokowana, a przycisk stał na "Publikowanie...".
   it('po pobraniu kategorii od razu odblokowuje formularz', async () => {
     const fixture = await show();
 

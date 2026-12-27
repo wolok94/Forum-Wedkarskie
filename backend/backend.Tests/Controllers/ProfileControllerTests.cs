@@ -70,6 +70,7 @@ public class ProfileControllerTests : DatabaseTest
     [InlineData("abc", 0, 200)]
     [InlineData("abcdefghijabcdefghijabcdefghij", 0, 200)]    // 30 znaków
     [InlineData("abcdefghijabcdefghijabcdefghijk", 0, 400)]   // 31 znaków
+    [InlineData("marek nowak", 0, 400)]                        // tylko litery, cyfry i _ – jak przy rejestracji
     [InlineData("marek", 500, 200)]
     [InlineData("marek", 501, 400)]
     public async Task UpdateProfile_ValidatesLengths(string username, int bioLength, int expectedStatus)
@@ -90,8 +91,7 @@ public class ProfileControllerTests : DatabaseTest
         Assert.Equal(200, (await Controller(user).UpdateProfile(new() { Username = "Marek" })).Status());
     }
 
-    // ZNANY BŁĄD: sprawdzenie pomija usunięte konta, ale unikalny indeks w bazie już nie -> wyjątek i HTTP 500.
-    // Test NIE PRZECHODZI, dopóki ProfileController nie zostanie poprawiony.
+    // Nick usuniętego konta nadal zajmuje unikalny indeks w bazie: bez tego sprawdzenia zapis kończył się HTTP 500.
     [Fact]
     public async Task UpdateProfile_WithUsernameOfDeletedUser_Returns409()
     {
@@ -101,9 +101,8 @@ public class ProfileControllerTests : DatabaseTest
         Assert.Equal(409, (await Controller(user).UpdateProfile(new() { Username = "usuniety" })).Status());
     }
 
-    // ZNANY BŁĄD: rejestracja pozwala tylko na litery, cyfry i _, a edycja profilu na dowolne znaki.
-    // Logowanie przyjmuje nick ALBO e-mail, więc gdy ktoś ze starszym kontem ustawi sobie jako nick cudzy adres,
-    // właściciel adresu nie zaloguje się już e-mailem. Test NIE PRZECHODZI, dopóki ProfileController nie zostanie poprawiony.
+    // Logowanie przyjmuje nick ALBO e-mail, więc gdyby ktoś ze starszym kontem ustawił sobie jako nick cudzy adres,
+    // właściciel adresu nie zalogowałby się już e-mailem. Dlatego edycja profilu ma tę samą regułę nicku co rejestracja.
     [Fact]
     public async Task UpdateProfile_WithSomeoneElsesEmailAsUsername_Returns400()
     {

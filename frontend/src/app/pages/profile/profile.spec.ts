@@ -134,8 +134,18 @@ describe('Profile', () => {
     });
 
     it.each([
-      [{ username: 'ab' }, 'Nick musi mieć od 3 do 30 znaków.'],
-      [{ username: 'a'.repeat(31) }, 'Nick musi mieć od 3 do 30 znaków.'],
+      [
+        { username: 'ab' },
+        'Nazwa użytkownika musi mieć 3–30 znaków i może zawierać tylko litery, cyfry i _.',
+      ],
+      [
+        { username: 'a'.repeat(31) },
+        'Nazwa użytkownika musi mieć 3–30 znaków i może zawierać tylko litery, cyfry i _.',
+      ],
+      [
+        { username: 'ania@forum.test' },
+        'Nazwa użytkownika musi mieć 3–30 znaków i może zawierać tylko litery, cyfry i _.',
+      ],
       [{ bio: 'a'.repeat(501) }, 'Opis może mieć maksymalnie 500 znaków.'],
     ])('nie wysyła błędnych danych (%#)', async (changes, message) => {
       const page = (await show()).componentInstance;

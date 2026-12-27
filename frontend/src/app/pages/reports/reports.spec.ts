@@ -111,7 +111,6 @@ describe('Reports', () => {
     expect(text(fixture)).toContain('Zgłoszenie nie istnieje.');
   });
 
-  // ZNANY BŁĄD: Reports nigdy nie czyści sygnału error. Test NIE PRZECHODZI, dopóki nie zostanie to poprawione.
   it('po udanej operacji stary błąd znika', async () => {
     const fixture = await show();
     await click(fixture, 'Rozpatrz');

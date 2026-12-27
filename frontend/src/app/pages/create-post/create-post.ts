@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
@@ -28,6 +28,8 @@ export class CreatePost implements OnInit {
   error = '';
 
   private auth = inject(AuthStore);
+  // aplikacja działa bez zone.js: po odpowiedzi serwera widok trzeba odświeżyć ręcznie
+  private cdr = inject(ChangeDetectorRef);
 
   constructor(
     private forumService: ForumService,
@@ -44,10 +46,12 @@ export class CreatePost implements OnInit {
       next: categories => {
         this.categories = categories;
         this.loadingCategories = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.loadingCategories = false;
         this.error = 'Nie udało się pobrać kategorii.';
+        this.cdr.markForCheck();
       }
     });
   }
@@ -95,6 +99,8 @@ export class CreatePost implements OnInit {
             err.error?.message ||
             'Nie udało się utworzyć posta.';
         }
+
+        this.cdr.markForCheck();
       }
     });
   }

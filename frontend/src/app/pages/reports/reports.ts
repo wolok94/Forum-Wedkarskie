@@ -27,6 +27,7 @@ export class Reports {
   constructor() { this.load(); }
 
   load() {
+    this.error.set('');
     this.api.getReports(this.status() || undefined).subscribe({
       next: r => this.reports.set(r),
       error: e => this.fail(e),
@@ -38,10 +39,12 @@ export class Reports {
 
   removeContent(r: Report) {
     if (!confirm('Usunąć zgłoszoną treść? Zostanie ukryta, a zgłoszenie rozpatrzone.')) return;
+    this.error.set('');
     this.api.removeContent(r.id).subscribe({ next: () => this.load(), error: e => this.fail(e) });
   }
 
   private update(id: string, status: ReportStatus) {
+    this.error.set('');
     this.api.updateStatus(id, status).subscribe({
       next: () => this.load(),
       error: e => this.fail(e),

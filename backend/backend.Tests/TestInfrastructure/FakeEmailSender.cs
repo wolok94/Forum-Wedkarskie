@@ -18,6 +18,9 @@ public class FakeEmailSender : IEmailSender
         return Task.CompletedTask;
     }
 
+    public Task SendTwoFactorCodeAsync(string to, string code) =>
+        SendAsync(to, "Kod logowania", $"Kod: {code}");
+
     public string LastCodeFor(string to) =>
         Regex.Match(Sent.Last(m => m.To == to && Regex.IsMatch(m.Body, @"\b\d{6}\b")).Body, @"\b\d{6}\b").Value;
 

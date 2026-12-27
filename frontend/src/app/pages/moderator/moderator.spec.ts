@@ -135,4 +135,24 @@ describe('Moderator', () => {
 
     expect(texts(fixture, '.badge')).toEqual(['Aktywny']);
   });
+
+  it('po udanej operacji stary błąd znika', async () => {
+    const fixture = await show([
+      user({
+        isBanned: true,
+        activeSanctions: [{ id: 's1', kind: 'Ban', reason: 'Spam', expiresAt: null }],
+      }),
+    ]);
+    await click(fixture, 'Cofnij ban');
+    respond('DELETE', '/api/moderation/sanctions/s1', { error: 'Chwilowy błąd' }, 500);
+    await fixture.whenStable();
+    expect(text(fixture)).toContain('Chwilowy błąd');
+
+    await click(fixture, 'Cofnij ban');
+    respond('DELETE', '/api/moderation/sanctions/s1', null, 204);
+    respond('GET', '/api/moderation/users?search=', [user()]);
+    await fixture.whenStable();
+
+    expect(text(fixture)).not.toContain('Chwilowy błąd');
+  });
 });

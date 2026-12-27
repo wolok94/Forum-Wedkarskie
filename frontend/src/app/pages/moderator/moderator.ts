@@ -36,6 +36,7 @@ export class Moderator {
   }
 
   load() {
+    this.error.set('');
     this.api.users(this.search).subscribe({ next: u => this.users.set(u), error: e => this.fail(e) });
   }
 
@@ -53,6 +54,7 @@ export class Moderator {
   submit() {
     const user = this.selected();
     if (!user) return;
+    this.error.set('');
     this.api.apply(user.id, {
       sanctionTypeId: this.typeId, reason: this.reason, durationMinutes: this.duration,
     }).subscribe({
@@ -62,6 +64,7 @@ export class Moderator {
   }
 
   revoke(sanctionId: string) {
+    this.error.set('');
     this.api.revoke(sanctionId).subscribe({ next: () => this.load(), error: e => this.fail(e) });
   }
 
