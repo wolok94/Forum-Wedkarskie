@@ -17,4 +17,7 @@ public class UserSanction
     public DateTime StartsAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
     public DateTime? RevokedAt { get; set; }
+
+    public Guid? RevokedById { get; set; }
+    public User? RevokedBy { get; set; }
 }

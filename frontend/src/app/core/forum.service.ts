@@ -6,6 +6,21 @@ import { API_URL } from './api';
 // POSTY
 // =====================================
 
+// Jedna strona listy postów – serwer zwraca je po 10, 20 albo 50
+export interface PostPage {
+  items: ForumPost[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface PostQuery {
+  search?: string;
+  categoryId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 export interface ForumPost {
   id: string;
   title: string;
@@ -106,18 +121,30 @@ export class ForumService {
   ) {}
 
   // =====================================
-  // POBIERANIE WSZYSTKICH POSTÓW
+  // POBIERANIE STRONY POSTÓW
   // =====================================
 
-  getPosts(search?: string) {
+  getPosts(query: PostQuery = {}) {
 
     let params = new HttpParams();
 
-    if (search?.trim()) {
-      params = params.set('search', search.trim());
+    if (query.search?.trim()) {
+      params = params.set('search', query.search.trim());
     }
 
-    return this.http.get<ForumPost[]>(
+    if (query.categoryId) {
+      params = params.set('categoryId', query.categoryId);
+    }
+
+    if (query.page) {
+      params = params.set('page', query.page);
+    }
+
+    if (query.pageSize) {
+      params = params.set('pageSize', query.pageSize);
+    }
+
+    return this.http.get<PostPage>(
       `${API_URL}/api/posts`,
       { params }
     );

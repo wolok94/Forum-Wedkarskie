@@ -20,5 +20,6 @@ public interface ISessionService
     Task RevokeAllAsync(Guid userId, string? exceptJti = null);
 
     // wywoływane przy KAŻDYM żądaniu z access tokenem – dzięki temu unieważnienie sesji działa od razu
-    Task<bool> IsActiveAsync(string jti);
+    // sesja musi należeć do userId, a użytkownik mieć teraz rolę role (oba z tokenu)
+    Task<bool> IsActiveAsync(string jti, Guid userId, string role);
 }

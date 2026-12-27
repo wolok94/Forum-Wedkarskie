@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using backend.Data;
 using backend.Entities;
@@ -71,6 +72,7 @@ public class CommentsController(ForumDbContext db) : ControllerBase
 
     [HttpPost]
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     public async Task<IActionResult> CreateComment(
         Guid postId,
         [FromBody] CreateCommentRequest request)
@@ -87,6 +89,14 @@ public class CommentsController(ForumDbContext db) : ControllerBase
             return BadRequest(new
             {
                 message = "Komentarz nie może być pusty."
+            });
+        }
+
+        if (request.Content.Trim().Length > CreateCommentRequest.MaxContentLength)
+        {
+            return BadRequest(new
+            {
+                message = $"Komentarz może mieć maksymalnie {CreateCommentRequest.MaxContentLength} znaków."
             });
         }
 
@@ -164,5 +174,7 @@ public class CommentsController(ForumDbContext db) : ControllerBase
 
 public class CreateCommentRequest
 {
+    public const int MaxContentLength = 2_000;   // raport bezpieczeństwa F-02
+
     public string Content { get; set; } = string.Empty;
 }

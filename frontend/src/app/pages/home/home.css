@@ -288,6 +288,56 @@
   font-weight: 700;
 }
 
+/* STRONY LISTY */
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.pagination button {
+  background: #006080;
+  color: white;
+  border: none;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pagination button:hover:not(:disabled) {
+  background: #004e68;
+}
+
+.pagination button:disabled {
+  background: #cbd5e1;
+  cursor: default;
+}
+
+.page-info {
+  color: #334155;
+  font-size: 14px;
+}
+
+.page-size {
+  margin-left: auto;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.page-size select {
+  margin-left: 6px;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-family: inherit;
+}
+
 /* KOMUNIKATY */
 
 .loading-message {

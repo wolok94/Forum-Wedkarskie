@@ -21,12 +21,23 @@ public class ForumApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
+    // W repozytorium nie ma już klucza JWT, a poza Development backend bez niego nie wystartuje.
+    public const string JwtKey = "klucz-tylko-do-testow-api-o-dlugosci-co-najmniej-32-bajtow";
+
     public FakeEmailSender Emails { get; } = new();
+
+    // Poza Development ciasteczko sesji ma Secure, więc po zwykłym http klient by go nie odesłał – jak przeglądarka.
+    public ForumApiFactory() => ClientOptions.BaseAddress = new Uri("https://localhost");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         _connection.Open();
         builder.UseEnvironment("Testing");   // inne niż Development -> bez danych z DatabaseSeeder
+        builder.UseSetting("Jwt:Key", JwtKey);
+        // wszystkie testy API idą z jednego adresu IP – limity sprawdza osobny test z niskimi wartościami
+        builder.UseSetting("RateLimits:AuthPerMinute", "100000");
+        builder.UseSetting("RateLimits:PasswordChecksPer15Minutes", "100000");
+        builder.UseSetting("RateLimits:WritesPerMinute", "100000");
 
         builder.ConfigureTestServices(services =>
         {

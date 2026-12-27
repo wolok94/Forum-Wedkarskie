@@ -2,16 +2,29 @@ using backend.Controllers;
 using backend.Entities;
 using backend.Services;
 using backend.Tests.TestInfrastructure;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.FileProviders;
 
 namespace backend.Tests.Controllers;
 
 public class AuthControllerTests : DatabaseTest
 {
-    private AuthController Controller(string? refreshCookie = null)
+    private class Environment(string name) : IWebHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = name;
+        public string ApplicationName { get; set; } = "backend";
+        public string WebRootPath { get; set; } = "";
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        public string ContentRootPath { get; set; } = "";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+    }
+
+    private AuthController Controller(string? refreshCookie = null, string environment = "Development")
     {
         var db = NewDb();
         var sessions = Sessions(db);
-        var controller = SignIn(new AuthController(new AuthService(db, sessions, TwoFactor(db)), sessions), user: null);
+        var controller = SignIn(new AuthController(new AuthService(db, sessions, TwoFactor(db), LoginProtection), sessions,
+            new Environment(environment)), user: null);
         if (refreshCookie is not null)
             controller.Request.Headers.Cookie = $"forum_refresh={refreshCookie}";
         return controller;
@@ -23,6 +36,20 @@ public class AuthControllerTests : DatabaseTest
     {
         var user = await AddUserAsync("marek");
         return (await Sessions().StartAsync(user.Id, user.Username, "user", Ip)).RefreshToken;
+    }
+
+    // Raport bezpieczeństwa F-03: poza Development ciasteczko ma Secure także wtedy, gdy żądanie przyszło po http
+    [Theory]
+    [InlineData("Development", false)]
+    [InlineData("Production", true)]
+    public async Task Login_RefreshCookieIsSecureOutsideDevelopment(string environment, bool secure)
+    {
+        await AddUserAsync("marek");
+        var controller = Controller(environment: environment);
+
+        await controller.Login(new() { Login = "marek", Password = Password });
+
+        Assert.Equal(secure, SetCookie(controller).Contains("secure", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

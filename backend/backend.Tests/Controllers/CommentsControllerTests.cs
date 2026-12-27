@@ -75,6 +75,18 @@ public class CommentsControllerTests : DatabaseTest
         Assert.Equal(400, (await Controller(user).CreateComment((await AddPostAsync(user)).Id, Text(content))).Status());
     }
 
+    [Theory]
+    [InlineData(2_000, 201)]
+    [InlineData(2_001, 400)]
+    public async Task CreateComment_LimitsContentTo2000Characters(int length, int expectedStatus)
+    {
+        var user = await AddUserAsync();
+
+        var result = await Controller(user).CreateComment((await AddPostAsync(user)).Id, Text(new string('a', length)));
+
+        Assert.Equal(expectedStatus, result.Status());
+    }
+
     [Fact]
     public async Task CreateComment_UnderLockedPost_Returns400()
     {

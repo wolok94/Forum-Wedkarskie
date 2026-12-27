@@ -6,7 +6,9 @@ using backend.DTOs.Auth;
 using backend.Entities;
 using backend.Entities.Enums;
 using backend.Tests.TestInfrastructure;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace backend.Tests.Integration;
 
@@ -85,6 +87,56 @@ public class ApiTests(ForumApiFactory api) : IClassFixture<ForumApiFactory>
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "to.nie.token");
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/profile")).StatusCode);
+    }
+
+    // Tak jak w raporcie bezpieczeństwa (F-01): ktoś zna klucz i ma zwykłe konto, więc podpisuje token
+    // z własnym jti, ale z cudzym id albo z rolą admin. Taki token nie może przejść.
+    [Fact]
+    public async Task TokenWithValidSignature_ButOtherUserOrRole_IsRejected()
+    {
+        var (client, user) = await api.SignedInClientAsync(Role.UserId);
+        var victim = await api.AddUserAsync($"v{Guid.NewGuid():N}"[..20], Role.UserId);
+        var jti = new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(client.DefaultRequestHeaders.Authorization!.Parameter).Id;
+        var tokens = api.Services.GetRequiredService<backend.Services.Interfaces.ITokenService>();
+
+        async Task<HttpStatusCode> GetAsync(string url, Guid userId, string role)
+        {
+            var forged = api.CreateClient();
+            forged.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue("Bearer", tokens.CreateToken(userId, user.Username, role, jti).Token);
+            return (await forged.GetAsync(url)).StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.OK, await GetAsync("/api/profile", user.Id, "user"));   // ten sam klucz działa
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetAsync("/api/profile", victim.Id, "user"));
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetAsync("/api/moderation/users", user.Id, "admin"));
+    }
+
+    // Raport bezpieczeństwa F-04: zgadywanie haseł z jednego adresu IP
+    [Fact]
+    public async Task Login_TooManyRequestsFromOneAddress_Returns429WithRetryAfter()
+    {
+        using var factory = new ForumApiFactory().WithWebHostBuilder(b => b.UseSetting("RateLimits:AuthPerMinute", "3"));
+        var client = factory.CreateClient();
+
+        HttpResponseMessage last = null!;
+        for (var i = 0; i < 4; i++)
+            last = await client.PostAsJsonAsync("/api/auth/login", new { login = $"ktos{i}", password = "ZleHaslo1" });
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, last.StatusCode);
+        Assert.NotNull(last.Headers.RetryAfter);
+        var body = await last.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(body.GetProperty("retryAfterSeconds").GetInt32() > 0);
+        Assert.False(string.IsNullOrEmpty(body.GetProperty("error").GetString()));
+    }
+
+    [Fact]
+    public void Backend_WithoutJwtKeyOutsideDevelopment_DoesNotStart()
+    {
+        using var factory = new ForumApiFactory().WithWebHostBuilder(b => b.UseSetting("Jwt:Key", ""));
+
+        var error = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+        Assert.Contains("Jwt:Key", error.ToString());
     }
 
     [Fact]

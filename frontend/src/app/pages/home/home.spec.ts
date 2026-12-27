@@ -1,6 +1,7 @@
 import { ComponentFixture } from '@angular/core/testing';
 import {
   all,
+  button,
   click,
   failConnection,
   http,
@@ -24,9 +25,20 @@ describe('Home', () => {
     { id: 'k2', name: 'Grunt' },
   ];
 
-  async function show(posts = [post()]): Promise<ComponentFixture<Home>> {
+  const page = (items: unknown[], totalCount = items.length, pageNo = 1, pageSize = 10) => ({
+    items,
+    totalCount,
+    page: pageNo,
+    pageSize,
+  });
+  const firstPage = '/api/posts?page=1&pageSize=10';
+
+  async function show(
+    posts = [post()],
+    totalCount = posts.length,
+  ): Promise<ComponentFixture<Home>> {
     const fixture = await render(Home);
-    respond('GET', '/api/posts', posts);
+    respond('GET', firstPage, page(posts, totalCount));
     respond('GET', '/api/posts/categories', categories);
     await fixture.whenStable();
     return fixture;
@@ -43,17 +55,85 @@ describe('Home', () => {
     expect(all(fixture, '.post-link')[0].getAttribute('href')).toBe('/post/p1');
   });
 
-  it('filtruje posty po kategorii', async () => {
-    const fixture = await show([
-      post(),
-      post({ id: 'p2', title: 'Zanęta na leszcza', category: 'Grunt' }),
-    ]);
+  it('filtruje posty po kategorii na serwerze i wraca na pierwszą stronę', async () => {
+    const fixture = await show([post(), post({ id: 'p2' })], 30);
+    await click(fixture, 'Następna');
+    respond('GET', '/api/posts?page=2&pageSize=10', page([post()], 30, 2));
+    await fixture.whenStable();
 
     await click(fixture, 'Grunt');
+    respond(
+      'GET',
+      '/api/posts?categoryId=k2&page=1&pageSize=10',
+      page([post({ id: 'p3', title: 'Zanęta na leszcza', category: 'Grunt' })]),
+    );
+    await fixture.whenStable();
     expect(texts(fixture, 'h3')).toEqual(['Zanęta na leszcza']);
 
     await click(fixture, 'Wszystkie');
+    respond('GET', firstPage, page([post(), post({ id: 'p2' })]));
+    await fixture.whenStable();
     expect(texts(fixture, 'h3')).toHaveLength(2);
+  });
+
+  describe('strony listy', () => {
+    it('przechodzi na następną i poprzednią stronę', async () => {
+      const fixture = await show([post()], 25);
+      expect(text(fixture)).toContain('Strona 1 z 3');
+      expect(
+        all(fixture, '.pagination button').map((b) => (b as HTMLButtonElement).disabled),
+      ).toEqual([true, false]);
+
+      await click(fixture, 'Następna');
+      respond('GET', '/api/posts?page=2&pageSize=10', page([post()], 25, 2));
+      await fixture.whenStable();
+      expect(text(fixture)).toContain('Strona 2 z 3');
+
+      await click(fixture, '‹ Poprzednia');
+      respond('GET', firstPage, page([post()], 25));
+      await fixture.whenStable();
+      expect(text(fixture)).toContain('Strona 1 z 3');
+    });
+
+    it('na ostatniej stronie nie pozwala iść dalej', async () => {
+      const fixture = await show([post()], 25);
+      fixture.componentInstance.goToPage(3);
+      respond('GET', '/api/posts?page=3&pageSize=10', page([post()], 25, 3));
+      await fixture.whenStable();
+
+      expect(button(fixture, 'Następna').disabled).toBe(true);
+      fixture.componentInstance.goToPage(4); // http().verify() w afterEach potwierdza brak żądania
+    });
+
+    it.each([20, 50])(
+      'zmiana liczby postów na stronie na %i wraca na pierwszą stronę',
+      async (size) => {
+        const fixture = await show([post()], 120);
+        await click(fixture, 'Następna');
+        respond('GET', '/api/posts?page=2&pageSize=10', page([post()], 120, 2));
+        await fixture.whenStable();
+
+        await type(fixture, '.page-size select', String(size));
+        respond('GET', `/api/posts?page=1&pageSize=${size}`, page([post()], 120, 1, size));
+        await fixture.whenStable();
+
+        expect(text(fixture)).toContain(`Strona 1 z ${Math.ceil(120 / size)}`);
+      },
+    );
+
+    it('gdy strona opustoszeje, przechodzi na ostatnią istniejącą', async () => {
+      const fixture = await show([post()], 25);
+      fixture.componentInstance.goToPage(3);
+      respond('GET', '/api/posts?page=3&pageSize=10', page([], 20, 3));
+      respond('GET', '/api/posts?page=2&pageSize=10', page([post()], 20, 2));
+      await fixture.whenStable();
+
+      expect(text(fixture)).toContain('Strona 2 z 2');
+    });
+
+    it('bez postów nie pokazuje stron', async () => {
+      expect(all(await show([]), '.pagination')).toHaveLength(0);
+    });
   });
 
   it('wyszukuje na serwerze i informuje o braku wyników', async () => {
@@ -61,7 +141,7 @@ describe('Home', () => {
 
     await type(fixture, 'input[type=search]', '  karp ');
     await click(fixture, 'Szukaj');
-    respond('GET', '/api/posts?search=karp', []);
+    respond('GET', '/api/posts?search=karp&page=1&pageSize=10', page([]));
     await fixture.whenStable();
 
     expect(text(fixture)).toContain('Brak wyników dla „karp”.');
@@ -73,14 +153,14 @@ describe('Home', () => {
 
   it('rozróżnia brak połączenia od błędu serwera', async () => {
     const fixture = await render(Home);
-    failConnection('/api/posts');
+    failConnection(firstPage);
     respond('GET', '/api/posts/categories', null, 500);
     await fixture.whenStable();
     expect(text(fixture)).toContain('Nie można połączyć się z backendem.');
     expect(text(fixture)).toContain('Nie udało się pobrać kategorii.');
 
     fixture.componentInstance.loadPosts();
-    respond('GET', '/api/posts', null, 500);
+    respond('GET', firstPage, null, 500);
     await fixture.whenStable();
     expect(text(fixture)).toContain('Nie udało się pobrać postów.');
   });

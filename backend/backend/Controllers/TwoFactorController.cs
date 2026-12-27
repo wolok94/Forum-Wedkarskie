@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using backend.Data;
 using backend.DTOs.Account;
 using backend.Entities;
@@ -56,6 +57,7 @@ public class TwoFactorController(ForumDbContext db, ITwoFactorService twoFactor,
     // Wyłączenie wymaga hasła ORAZ kodu z maila: samo hasło + przejęta sesja (np. token skradziony przez XSS)
     // nie wystarczą, żeby trwale zdjąć 2FA z konta.
     // Pierwsze wywołanie bez kodu -> 202 + kod wysłany; drugie z kodem -> wyłączenie.
+    [EnableRateLimiting(RateLimitPolicies.PasswordCheck)]
     [HttpPost("disable")]
     public async Task<IActionResult> Disable(DisableTwoFactorRequest request)
     {

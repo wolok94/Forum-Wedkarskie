@@ -72,6 +72,11 @@ export class CreatePost implements OnInit {
       return;
     }
 
+    if (content.length > 10000) {
+      this.error = 'Treść posta może mieć maksymalnie 10000 znaków.';
+      return;
+    }
+
     if (!this.categories.some(c => c.id === this.categoryId)) {
       this.error = 'Wybierz prawidłową kategorię.';
       return;

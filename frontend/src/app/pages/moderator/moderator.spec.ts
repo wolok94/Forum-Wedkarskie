@@ -1,4 +1,4 @@
-import { ComponentFixture } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   all,
   click,
@@ -134,6 +134,29 @@ describe('Moderator', () => {
     await fixture.whenStable();
 
     expect(texts(fixture, '.badge')).toEqual(['Aktywny']);
+  });
+
+  it('pokazuje "Cofnij" tylko tam, gdzie serwer na to pozwala', async () => {
+    const muted = (id: string, role: string) =>
+      user({
+        id,
+        role,
+        isMuted: true,
+        activeSanctions: [{ id: `s-${id}`, kind: 'Mute', reason: 'x', expiresAt: null }],
+      });
+    const people = [muted('u1', 'user'), muted('u2', 'moderator'), muted('me', 'moderator')];
+    const revokable = (f: ComponentFixture<Moderator>) =>
+      all(f, 'tbody tr')
+        .filter((row) => row.textContent!.includes('Cofnij'))
+        .map((row) => row.querySelector('td')!.textContent!.trim());
+    people.forEach((p, i) => (p.username = `osoba${i + 1}`));
+
+    expect(revokable(await show(people))).toEqual(['osoba1']);
+
+    TestBed.resetTestingModule();
+    setupTestBed();
+    signIn('admin');
+    expect(revokable(await show(people))).toEqual(['osoba1', 'osoba2']); // osoba3 to sam administrator
   });
 
   it('po udanej operacji stary błąd znika', async () => {

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using backend.Data;
 using backend.DTOs.Account;
 using backend.Entities;
@@ -29,6 +30,7 @@ public class AccountController(
     }
 
     // Bez 2FA: jedno wywołanie. Z 2FA: pierwsze bez kodu -> 202 + kod wysłany, drugie z kodem -> zmiana.
+    [EnableRateLimiting(RateLimitPolicies.PasswordCheck)]
     [HttpPost("password")]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request)
     {
@@ -61,6 +63,7 @@ public class AccountController(
 
     // Zawsze wymaga kodu wysłanego na NOWY adres (literówka odcięłaby konto od maili i 2FA),
     // a przy włączonym 2FA dodatkowo kodu z OBECNEGO adresu – inaczej podmiana maila omijałaby 2FA.
+    [EnableRateLimiting(RateLimitPolicies.PasswordCheck)]
     [HttpPost("email")]
     public async Task<IActionResult> ChangeEmail(ChangeEmailRequest request)
     {

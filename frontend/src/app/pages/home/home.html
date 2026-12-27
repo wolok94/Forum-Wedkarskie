@@ -91,7 +91,7 @@
 
       @if (!loading && !error) {
 
-        @for (post of filteredPosts; track post.id) {
+        @for (post of posts; track post.id) {
 
           <article class="post-card">
 
@@ -202,6 +202,48 @@
 
         }
 
+        <!-- STRONY LISTY -->
+
+        @if (totalCount > 0) {
+
+          <nav class="pagination" aria-label="Strony listy postów">
+
+            <button
+              type="button"
+              (click)="goToPage(page - 1)"
+              [disabled]="page <= 1"
+            >
+              ‹ Poprzednia
+            </button>
+
+            <span class="page-info">
+              Strona {{ page }} z {{ totalPages }}
+            </span>
+
+            <button
+              type="button"
+              (click)="goToPage(page + 1)"
+              [disabled]="page >= totalPages"
+            >
+              Następna ›
+            </button>
+
+            <label class="page-size">
+              Na stronie:
+              <select
+                name="pageSize"
+                (change)="changePageSize(+$any($event.target).value)"
+              >
+                @for (size of pageSizes; track size) {
+                  <option [value]="size" [selected]="size === pageSize">{{ size }}</option>
+                }
+              </select>
+            </label>
+
+          </nav>
+
+        }
+
       }
 
     </section>
@@ -250,8 +292,8 @@
 
             <button
               type="button"
-              (click)="selectCategory(category.name)"
-              [class.active-category]="selectedCategory === category.name"
+              (click)="selectCategory(category.id)"
+              [class.active-category]="selectedCategory === category.id"
             >
               {{ category.name }}
             </button>

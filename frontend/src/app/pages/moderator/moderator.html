@@ -29,10 +29,12 @@
               <button type="button" (click)="open(u, 'Mute')">Wycisz</button>
               <button type="button" class="danger" (click)="open(u, 'Ban')">Zbanuj</button>
             }
-            @for (s of u.activeSanctions; track s.id) {
-              <button type="button" class="link" (click)="revoke(s.id)">
-                Cofnij {{ s.kind === 'Ban' ? 'ban' : 'wyciszenie' }}
-              </button>
+            @if (canRevoke(u)) {
+              @for (s of u.activeSanctions; track s.id) {
+                <button type="button" class="link" (click)="revoke(s.id)">
+                  Cofnij {{ s.kind === 'Ban' ? 'ban' : 'wyciszenie' }}
+                </button>
+              }
             }
           </td>
         </tr>

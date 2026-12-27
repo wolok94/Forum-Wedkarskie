@@ -60,7 +60,7 @@ public class ModerationControllerTests : DatabaseTest
 
         await Controller(moderator).Apply(user.Id, Request(await AddSanctionTypeAsync(kind)));
 
-        Assert.Equal(sessionStaysActive, await Sessions().IsActiveAsync(jti));
+        Assert.Equal(sessionStaysActive, await Sessions().IsActiveAsync(jti, user.Id, "user"));
     }
 
     [Theory]
@@ -111,6 +111,37 @@ public class ModerationControllerTests : DatabaseTest
 
         Assert.Equal(409, (await Controller(moderator).Revoke(sanction.Id)).Status());
         Assert.Equal(404, (await Controller(moderator).Revoke(Guid.NewGuid())).Status());
+    }
+
+    // Raport bezpieczeństwa F-05: cofanie musi mieć te same zasady co nakładanie.
+    [Theory]
+    [InlineData("moderator", "user", 204)]
+    [InlineData("moderator", "moderator", 403)]
+    [InlineData("admin", "user", 204)]
+    [InlineData("admin", "moderator", 204)]
+    public async Task Revoke_RespectsRoleHierarchy_AndRecordsWhoRevoked(string callerRole, string targetRole, int expectedStatus)
+    {
+        var roles = new Dictionary<string, Guid> { ["user"] = Role.UserId, ["moderator"] = Role.ModeratorId, ["admin"] = Role.AdminId };
+        var caller = await AddUserAsync("cofajacy", roles[callerRole]);
+        var target = await AddUserAsync("ukarany", roles[targetRole]);
+        var admin = await AddUserAsync("szef", Role.AdminId);
+        var sanction = await AddSanctionAsync(target, admin, SanctionKind.Mute);
+
+        Assert.Equal(expectedStatus, (await Controller(caller, callerRole).Revoke(sanction.Id)).Status());
+
+        var saved = await NewDb().UserSanctions.SingleAsync();
+        Assert.Equal(expectedStatus == 204 ? caller.Id : null, saved.RevokedById);
+        Assert.Equal(expectedStatus == 204, saved.RevokedAt is not null);
+    }
+
+    [Fact]
+    public async Task Revoke_OwnSanction_Returns403()
+    {
+        var moderator = await AddUserAsync("mod", Role.ModeratorId);
+        var sanction = await AddSanctionAsync(moderator, await AddUserAsync("szef", Role.AdminId), SanctionKind.Mute);
+
+        Assert.Equal(403, (await Controller(moderator).Revoke(sanction.Id)).Status());
+        Assert.Null((await NewDb().UserSanctions.SingleAsync()).RevokedAt);
     }
 
     // ===== listy =====

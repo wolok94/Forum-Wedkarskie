@@ -4,13 +4,18 @@ using backend.DTOs.Auth;
 using backend.DTOs.TwoFactor;
 using backend.Entities;
 using backend.Entities.Enums;
+using backend.Options;
 using backend.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace backend.Services;
 
-public class AuthService(ForumDbContext db, ISessionService sessions, ITwoFactorService twoFactor) : IAuthService
+public class AuthService(ForumDbContext db, ISessionService sessions, ITwoFactorService twoFactor,
+    IOptions<LoginProtectionOptions> loginProtection) : IAuthService
 {
+    private readonly LoginProtectionOptions _lockout = loginProtection.Value;
+
     private const int BcryptWorkFactor = 12;   // tak samo jak hashe w seederze ($2b$12$...)
 
     // sprawdzamy go, gdy użytkownik nie istnieje – czas odpowiedzi nie zdradza, czy login jest w bazie
@@ -62,11 +67,19 @@ public class AuthService(ForumDbContext db, ISessionService sessions, ITwoFactor
             .Select(u => new { u.Id, u.Username, u.Email, u.PasswordHash, u.TwoFactorEnabled, RoleName = u.Role.Name })
             .FirstOrDefaultAsync();
 
+        var identifier = login.Length > 255 ? login[..255] : login;
+
+        // Po serii błędnych haseł nie sprawdzamy już hasła wcale, więc zgadywanie nic nie da.
+        // Ten sam komunikat dla istniejących i nieistniejących kont – blokada nie zdradza, czy login jest w bazie.
+        if (await LockoutSecondsAsync(user?.Id, identifier) is { } wait)
+            return new AuthResult(false, Error: "Zbyt wiele nieudanych prób logowania. Spróbuj ponownie później.",
+                RetryAfterSeconds: wait);
+
         var passwordOk = BCrypt.Net.BCrypt.Verify(request.Password, user?.PasswordHash ?? DummyHash);
 
         if (user is null || !passwordOk)
         {
-            db.AddSecurityEvent(user?.Id, login.Length > 255 ? login[..255] : login, SecurityEventTypes.LoginFailed, ipAddress);
+            db.AddSecurityEvent(user?.Id, identifier, SecurityEventTypes.LoginFailed, ipAddress);
             await db.SaveChangesAsync();
             return new AuthResult(false, Error: "Nieprawidłowy login lub hasło.");   // jeden komunikat dla obu przypadków
         }
@@ -109,5 +122,40 @@ public class AuthService(ForumDbContext db, ISessionService sessions, ITwoFactor
             return new AuthResult(false, Error: banError);
 
         return new AuthResult(true, await sessions.StartAsync(user.Id, user.Username, user.RoleName, ipAddress));
+    }
+
+    // Ile sekund konto jest jeszcze zablokowane, albo null. Liczą się błędne hasła z ostatnich LockoutMinutes,
+    // ale tylko te po ostatnim udanym logowaniu. Dla istniejącego konta liczymy po jego id (nick i e-mail razem),
+    // dla nieistniejącego po wpisanym loginie.
+    private async Task<int?> LockoutSecondsAsync(Guid? userId, string identifier)
+    {
+        var now = DateTime.UtcNow;
+        var since = now.AddMinutes(-_lockout.LockoutMinutes);
+        var events = db.SecurityEvents.AsNoTracking();
+
+        IQueryable<SecurityEvent> failures;
+        if (userId is { } id)
+        {
+            var lastSuccess = await events.Where(e => e.UserId == id && e.EventType == SecurityEventTypes.LoginOk)
+                .MaxAsync(e => (DateTime?)e.CreatedAt);
+            if (lastSuccess > since) since = lastSuccess.Value;
+            failures = events.Where(e => e.UserId == id);
+        }
+        else
+        {
+            failures = events.Where(e => e.UserId == null && e.Identifier == identifier);
+        }
+
+        var recent = await failures
+            .Where(e => e.EventType == SecurityEventTypes.LoginFailed && e.CreatedAt > since)
+            .OrderByDescending(e => e.CreatedAt)
+            .Select(e => e.CreatedAt)
+            .Take(_lockout.MaxFailedAttempts)
+            .ToListAsync();
+
+        if (recent.Count < _lockout.MaxFailedAttempts) return null;
+
+        var lockedUntil = recent[^1].AddMinutes(_lockout.LockoutMinutes);
+        return Math.Max(1, (int)Math.Ceiling((lockedUntil - now).TotalSeconds));
     }
 }

@@ -68,7 +68,8 @@ public class ModerationController(ForumDbContext db) : ControllerBase
             .Where(s => s.UserId == userId)
             .OrderByDescending(s => s.StartsAt)
             .Select(s => new SanctionHistoryDto(s.Id, s.SanctionType.Name, s.SanctionType.Kind.ToString(),
-                s.Reason, s.IssuedBy.Username, s.StartsAt, s.ExpiresAt, s.RevokedAt))
+                s.Reason, s.IssuedBy.Username, s.StartsAt, s.ExpiresAt, s.RevokedAt,
+                s.RevokedBy != null ? s.RevokedBy.Username : null))
             .ToListAsync());
 
     [HttpPost("users/{userId:guid}/sanctions")]
@@ -83,10 +84,7 @@ public class ModerationController(ForumDbContext db) : ControllerBase
             .FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null);
         if (target is null) return NotFound(new { error = "Nie znaleziono użytkownika." });
 
-        var callerIsAdmin = User.IsInRole(AppRoles.Admin);
-        var allowed = target.Role.Name == AppRoles.User
-                      || (callerIsAdmin && target.Role.Name == AppRoles.Moderator);
-        if (!allowed)
+        if (!CanSanction(target.Role.Name))
             return StatusCode(403, new { error = "Nie masz uprawnień do ukarania tego użytkownika." });
 
         var type = await db.SanctionTypes.FirstOrDefaultAsync(t => t.Id == request.SanctionTypeId);
@@ -121,12 +119,28 @@ public class ModerationController(ForumDbContext db) : ControllerBase
     [HttpDelete("sanctions/{id:guid}")]
     public async Task<IActionResult> Revoke(Guid id)
     {
-        var sanction = await db.UserSanctions.FirstOrDefaultAsync(s => s.Id == id);
+        var moderatorId = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        var sanction = await db.UserSanctions.Include(s => s.User).ThenInclude(u => u.Role)
+            .FirstOrDefaultAsync(s => s.Id == id);
         if (sanction is null) return NotFound();
+
+        // te same zasady co przy nakładaniu: inaczej moderator mógłby zdjąć karę nałożoną na siebie
+        // albo na innego moderatora
+        if (sanction.UserId == moderatorId)
+            return StatusCode(403, new { error = "Nie możesz cofnąć własnej sankcji." });
+        if (!CanSanction(sanction.User.Role.Name))
+            return StatusCode(403, new { error = "Nie masz uprawnień do cofnięcia tej sankcji." });
+
         if (sanction.RevokedAt is not null) return Conflict(new { error = "Sankcja została już cofnięta." });
 
         sanction.RevokedAt = DateTime.UtcNow;
+        sanction.RevokedById = moderatorId;
         await db.SaveChangesAsync();
         return NoContent();
     }
+
+    // moderator karze tylko zwykłych użytkowników, administrator także moderatorów; administratorów nikt
+    private bool CanSanction(string targetRole) =>
+        targetRole == AppRoles.User || (User.IsInRole(AppRoles.Admin) && targetRole == AppRoles.Moderator);
 }

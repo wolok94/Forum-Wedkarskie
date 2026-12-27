@@ -7,6 +7,8 @@ namespace backend.Tests.Services;
 
 public class SessionServiceTests : DatabaseTest
 {
+    private Task<bool> IsActiveAsync(UserSession session) => Sessions().IsActiveAsync(session.Jti, session.UserId, "user");
+
     private async Task<(User User, string RefreshToken, UserSession Session)> StartAsync()
     {
         var user = await AddUserAsync();
@@ -81,7 +83,7 @@ public class SessionServiceTests : DatabaseTest
 
         Assert.False(reused.Success);
         Assert.True(reused.ClearCookie);
-        Assert.False(await Sessions().IsActiveAsync(session.Jti));
+        Assert.False(await IsActiveAsync(session));
         Assert.Contains(SecurityEventTypes.TokenReuseDetected, await EventsOfAsync(user.Id));
         Assert.False((await Sessions().RefreshAsync(current, Ip)).Success);   // nowy token też przestaje działać
     }
@@ -99,7 +101,7 @@ public class SessionServiceTests : DatabaseTest
 
         Assert.False(result.Success);
         Assert.False(result.ClearCookie);
-        Assert.True(await Sessions().IsActiveAsync(session.Jti));
+        Assert.True(await IsActiveAsync(session));
     }
 
     [Theory]
@@ -138,7 +140,7 @@ public class SessionServiceTests : DatabaseTest
 
         Assert.False(result.Success);
         Assert.Equal("Konto zostało zablokowane na stałe.", result.Error);
-        Assert.False(await Sessions().IsActiveAsync(session.Jti));
+        Assert.False(await IsActiveAsync(session));
     }
 
     [Fact]
@@ -150,7 +152,7 @@ public class SessionServiceTests : DatabaseTest
         var result = await Sessions().RefreshAsync(token, Ip);
 
         Assert.False(result.Success);
-        Assert.False(await Sessions().IsActiveAsync(session.Jti));
+        Assert.False(await IsActiveAsync(session));
     }
 
     // ===== kończenie sesji =====
@@ -162,7 +164,7 @@ public class SessionServiceTests : DatabaseTest
 
         await Sessions().EndAsync(token, jti: null, Ip);
 
-        Assert.False(await Sessions().IsActiveAsync(session.Jti));
+        Assert.False(await IsActiveAsync(session));
         Assert.Contains(SecurityEventTypes.Logout, await EventsOfAsync(user.Id));
     }
 
@@ -173,7 +175,7 @@ public class SessionServiceTests : DatabaseTest
 
         await Sessions().EndAsync(refreshToken: null, session.Jti, Ip);
 
-        Assert.False(await Sessions().IsActiveAsync(session.Jti));
+        Assert.False(await IsActiveAsync(session));
     }
 
     [Fact]
@@ -183,7 +185,7 @@ public class SessionServiceTests : DatabaseTest
 
         await Sessions().EndAsync($"{session.Id:N}.zgadywany-sekret", jti: null, Ip);
 
-        Assert.True(await Sessions().IsActiveAsync(session.Jti));
+        Assert.True(await IsActiveAsync(session));
     }
 
     [Fact]
@@ -221,7 +223,7 @@ public class SessionServiceTests : DatabaseTest
 
         await Sessions().RevokeAllAsync(user.Id);
 
-        Assert.False(await Sessions().IsActiveAsync(session.Jti));
+        Assert.False(await IsActiveAsync(session));
     }
 
     // ===== aktywność sesji =====
@@ -230,12 +232,23 @@ public class SessionServiceTests : DatabaseTest
     public async Task IsActive_ReturnsFalse_ForUnknownOrExpiredSession()
     {
         var (_, _, session) = await StartAsync();
-        Assert.True(await Sessions().IsActiveAsync(session.Jti));
-        Assert.False(await Sessions().IsActiveAsync("nieznane-jti"));
+        Assert.True(await IsActiveAsync(session));
+        Assert.False(await Sessions().IsActiveAsync("nieznane-jti", session.UserId, "user"));
 
         await NewDb().UserSessions.ExecuteUpdateAsync(s =>
             s.SetProperty(x => x.ExpiresAt, DateTime.UtcNow.AddMinutes(-1)));
 
-        Assert.False(await Sessions().IsActiveAsync(session.Jti));
+        Assert.False(await IsActiveAsync(session));
+    }
+
+    // Podpis tokenu chroni tylko klucz. Gdyby wyciekł, sesja i tak nie przepuści tokenu z cudzym id albo inną rolą.
+    [Fact]
+    public async Task IsActive_ReturnsFalse_WhenTokenNamesOtherUserOrRole()
+    {
+        var (_, _, session) = await StartAsync();
+        var other = await AddUserAsync("ktos_inny");
+
+        Assert.False(await Sessions().IsActiveAsync(session.Jti, other.Id, "user"));
+        Assert.False(await Sessions().IsActiveAsync(session.Jti, session.UserId, "admin"));
     }
 }

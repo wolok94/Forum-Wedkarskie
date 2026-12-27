@@ -13,14 +13,19 @@ describe('ForumService', () => {
   afterEach(() => http().verify());
 
   it('getPosts wysyła frazę bez zbędnych spacji, a pustą pomija', () => {
-    service.getPosts('  szczupak ').subscribe();
+    service.getPosts({ search: '  szczupak ' }).subscribe();
     respond('GET', '/api/posts?search=szczupak', []);
 
-    service.getPosts('   ').subscribe();
+    service.getPosts({ search: '   ' }).subscribe();
     respond('GET', '/api/posts', []);
 
     service.getPosts().subscribe();
     respond('GET', '/api/posts', []);
+  });
+
+  it('getPosts wysyła kategorię i numer strony', () => {
+    service.getPosts({ search: 'karp', categoryId: 'k1', page: 2, pageSize: 20 }).subscribe();
+    respond('GET', '/api/posts?search=karp&categoryId=k1&page=2&pageSize=20', []);
   });
 
   it('pobiera post, kategorie, komentarze i reputację z właściwych adresów', () => {

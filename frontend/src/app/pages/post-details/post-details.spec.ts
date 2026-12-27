@@ -125,6 +125,16 @@ describe('PostDetails', () => {
       expect(text(fixture)).toContain('Wpisz treść komentarza.');
     });
 
+    it('nie wysyła komentarza dłuższego niż 2000 znaków', async () => {
+      signIn();
+      await show();
+      await type(fixture, 'textarea', 'a'.repeat(2001));
+
+      await click(fixture, 'Dodaj komentarz');
+
+      expect(text(fixture)).toContain('Komentarz może mieć maksymalnie 2000 znaków.');
+    });
+
     it.each([
       [400, null, 'Nieprawidłowa treść komentarza.'],
       [401, null, 'Sesja wygasła. Zaloguj się ponownie.'],

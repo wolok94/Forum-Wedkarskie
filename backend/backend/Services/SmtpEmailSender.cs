@@ -20,7 +20,8 @@ public class SmtpEmailSender(IOptions<SmtpOptions> options, ILogger<SmtpEmailSen
         message.Subject = subject;
         message.Body = new TextPart("plain") { Text = body };
 
-        using var client = new SmtpClient(new ProtocolLogger("smtp.log"));
+        // Bez ProtocolLogger: zapisywał cały dialog SMTP do smtp.log, czyli także treść maili z kodami 2FA.
+        using var client = new SmtpClient();
         try
         {
             var secure = _opt.Port == 465

@@ -52,6 +52,7 @@ describe('CreatePost', () => {
     [{ content: '' }, 'Wypełnij wszystkie pola.'],
     [{ categoryId: '' }, 'Wypełnij wszystkie pola.'],
     [{ title: 'a'.repeat(201) }, 'Tytuł nie może przekraczać 200 znaków.'],
+    [{ content: 'a'.repeat(10001) }, 'Treść posta może mieć maksymalnie 10000 znaków.'],
     [{ categoryId: 'nieznana' }, 'Wybierz prawidłową kategorię.'],
   ])('nie wysyła błędnych danych (%#)', async (changes, message) => {
     const page = (await show()).componentInstance;

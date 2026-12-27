@@ -20,6 +20,9 @@ namespace backend.Tests.TestInfrastructure;
 public abstract class DatabaseTest : IDisposable
 {
     public const string Password = "Haslo123";
+
+    protected static readonly Microsoft.Extensions.Options.IOptions<backend.Options.LoginProtectionOptions> LoginProtection =
+        Microsoft.Extensions.Options.Options.Create(new backend.Options.LoginProtectionOptions());
     public const string Ip = "127.0.0.1";
 
     // koszt 4 zamiast 12: w testach liczy się szybkość, a Verify i tak odczytuje koszt z hasha

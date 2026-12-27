@@ -520,6 +520,9 @@ namespace backend.Migrations
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("RevokedById")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("SanctionTypeId")
                         .HasColumnType("TEXT");
 
@@ -532,6 +535,8 @@ namespace backend.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("IssuedById");
+
+                    b.HasIndex("RevokedById");
 
                     b.HasIndex("SanctionTypeId");
 
@@ -759,6 +764,11 @@ namespace backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("backend.Entities.User", "RevokedBy")
+                        .WithMany()
+                        .HasForeignKey("RevokedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("backend.Entities.SanctionType", "SanctionType")
                         .WithMany("Sanctions")
                         .HasForeignKey("SanctionTypeId")
@@ -772,6 +782,8 @@ namespace backend.Migrations
                         .IsRequired();
 
                     b.Navigation("IssuedBy");
+
+                    b.Navigation("RevokedBy");
 
                     b.Navigation("SanctionType");
 

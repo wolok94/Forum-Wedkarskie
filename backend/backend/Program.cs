@@ -5,6 +5,8 @@ using backend.Services;
 using backend.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using System.Security.Cryptography;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,10 +41,29 @@ builder.Services.AddOpenApi(o =>
 builder.Services.AddDbContext<ForumDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("ForumConnectionString")));
 
+// Klucz podpisujący tokeny JWT NIE może być w repozytorium: kto go zna, może podrobić token dowolnego użytkownika.
+// Poza Development trzeba go podać w zmiennej środowiskowej Jwt__Key (albo w user-secrets).
+// W Development, gdy go brak, losujemy nowy przy każdym starcie. Po restarcie backendu frontend
+// sam odnowi token z ciasteczka, więc użytkownik tego nie zauważy.
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    if (!builder.Environment.IsDevelopment())
+        throw new InvalidOperationException(
+            "Brak klucza Jwt:Key. Ustaw zmienną środowiskową Jwt__Key na losowy tekst (co najmniej 32 bajty).");
+    builder.Configuration["Jwt:Key"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+}
+else if (Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException("Klucz Jwt:Key jest za krótki: potrzeba co najmniej 32 bajtów.");
+}
+
 builder.Services.AddAppAuthentication(builder.Configuration);
 builder.Services.AddAppAuthorization();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.Configure<LoginProtectionOptions>(builder.Configuration.GetSection(LoginProtectionOptions.Section));
+builder.Services.AddAppRateLimiting(builder.Configuration);
 builder.Services.AddScoped<ISessionService, SessionService>();
 builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 
@@ -82,12 +103,14 @@ if (app.Environment.IsDevelopment())
 
 if (!app.Environment.IsDevelopment())
 {
+    app.UseHsts();   // przeglądarka zapamięta, że z tym serwerem łączy się tylko po https
     app.UseHttpsRedirection();
 }
 
 app.UseCors("Frontend");
 
 app.UseAuthentication();
+app.UseRateLimiter();   // po uwierzytelnieniu, bo część limitów liczy się na użytkownika
 app.UseAuthorization();
 
 app.MapControllers();

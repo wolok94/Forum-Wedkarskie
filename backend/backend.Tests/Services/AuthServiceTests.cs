@@ -13,7 +13,7 @@ public class AuthServiceTests : DatabaseTest
     private AuthService Auth()
     {
         var db = NewDb();
-        return new AuthService(db, Sessions(db), TwoFactor(db));
+        return new AuthService(db, Sessions(db), TwoFactor(db), LoginProtection);
     }
 
     private static RegisterRequest NewAccount(string username = "nowy", string email = "nowy@forum.test") =>
@@ -89,6 +89,66 @@ public class AuthServiceTests : DatabaseTest
         var result = await Auth().LoginAsync(Credentials("mod"), Ip);
 
         Assert.Equal("moderator", result.Session!.Response.Role);
+    }
+
+    [Fact]
+    public async Task Login_AfterFiveWrongPasswords_RejectsEvenCorrectPassword()
+    {
+        await AddUserAsync("marek");
+
+        // nick i e-mail to to samo konto – liczą się razem
+        for (var i = 0; i < 5; i++)
+            await Auth().LoginAsync(Credentials(i % 2 == 0 ? "marek" : "marek@forum.test", "ZleHaslo1"), Ip);
+
+        var locked = await Auth().LoginAsync(Credentials("marek"), Ip);
+
+        Assert.False(locked.Success);
+        Assert.InRange(locked.RetryAfterSeconds!.Value, 14 * 60, 15 * 60);
+        Assert.Equal(0, await NewDb().UserSessions.CountAsync());
+    }
+
+    [Fact]
+    public async Task Login_Lockout_EndsAfterLockoutTime()
+    {
+        await AddUserAsync("marek");
+        for (var i = 0; i < 5; i++)
+            await Auth().LoginAsync(Credentials("marek", "ZleHaslo1"), Ip);
+
+        await NewDb().SecurityEvents.ExecuteUpdateAsync(s =>
+            s.SetProperty(e => e.CreatedAt, e => e.CreatedAt.AddMinutes(-16)));
+
+        Assert.True((await Auth().LoginAsync(Credentials("marek"), Ip)).Success);
+    }
+
+    [Fact]
+    public async Task Login_SuccessfulLogin_ResetsFailedAttempts()
+    {
+        await AddUserAsync("marek");
+        for (var i = 0; i < 4; i++)
+            await Auth().LoginAsync(Credentials("marek", "ZleHaslo1"), Ip);
+        Assert.True((await Auth().LoginAsync(Credentials("marek"), Ip)).Success);
+
+        for (var i = 0; i < 4; i++)
+            await Auth().LoginAsync(Credentials("marek", "ZleHaslo1"), Ip);
+
+        Assert.True((await Auth().LoginAsync(Credentials("marek"), Ip)).Success);
+    }
+
+    [Fact]
+    public async Task Login_Lockout_LooksTheSameForUnknownLogin()
+    {
+        await AddUserAsync("marek");
+        for (var i = 0; i < 5; i++)
+        {
+            await Auth().LoginAsync(Credentials("marek", "ZleHaslo1"), Ip);
+            await Auth().LoginAsync(Credentials("nikt", "ZleHaslo1"), Ip);
+        }
+
+        var existing = await Auth().LoginAsync(Credentials("marek", "ZleHaslo1"), Ip);
+        var unknown = await Auth().LoginAsync(Credentials("nikt", "ZleHaslo1"), Ip);
+
+        Assert.Equal(existing.Error, unknown.Error);
+        Assert.NotNull(unknown.RetryAfterSeconds);
     }
 
     [Fact]

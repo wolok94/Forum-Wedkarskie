@@ -1,6 +1,10 @@
 services:
   backend:
     build: ./backend/backend
+    environment:
+      # Klucz podpisujący tokeny logowania. Nie wpisuj go tutaj: ustaw JWT_KEY w pliku .env obok tego pliku
+      # (.env jest w .gitignore), np. JWT_KEY= i wynik polecenia: openssl rand -base64 48
+      Jwt__Key: ${JWT_KEY:?Ustaw JWT_KEY w pliku .env - instrukcja w compose.yaml}
     ports:
       - "5211:8080"
     volumes:

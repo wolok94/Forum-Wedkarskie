@@ -85,6 +85,8 @@ public class ForumDbContext(DbContextOptions<ForumDbContext> options) : DbContex
                 .HasForeignKey(x => x.IssuedById).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.SanctionType).WithMany(s => s.Sanctions)
                 .HasForeignKey(x => x.SanctionTypeId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.RevokedBy).WithMany()
+                .HasForeignKey(x => x.RevokedById).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<Category>(e =>

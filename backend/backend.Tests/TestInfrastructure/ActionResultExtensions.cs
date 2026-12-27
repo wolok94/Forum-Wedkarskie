@@ -26,6 +26,11 @@ public static class ActionResultExtensions
     public static string Text(this IActionResult result, string property) =>
         result.Body().GetProperty(property).GetString()!;
 
-    public static string[] Column(this IActionResult result, string property) =>
-        [.. result.Body().EnumerateArray().Select(e => e.GetProperty(property).GetString()!)];
+    // dla listy podzielonej na strony ({ items, totalCount, ... }) bierze wiersze z "items"
+    public static string[] Column(this IActionResult result, string property)
+    {
+        var body = result.Body();
+        if (body.ValueKind == JsonValueKind.Object && body.TryGetProperty("items", out var items)) body = items;
+        return [.. body.EnumerateArray().Select(e => e.GetProperty(property).GetString()!)];
+    }
 }

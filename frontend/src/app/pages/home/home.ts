@@ -44,8 +44,17 @@ export class Home implements OnInit {
   // WYSZUKIWANIE I FILTROWANIE
   // =====================================
 
-  selectedCategory = '';
+  selectedCategory = '';   // id kategorii; pusty = wszystkie
   searchText = '';
+
+  // =====================================
+  // STRONY LISTY
+  // =====================================
+
+  readonly pageSizes = [10, 20, 50];
+  page = 1;
+  pageSize = 10;
+  totalCount = 0;
 
   // =====================================
   // ŁADOWANIE I BŁĘDY
@@ -106,10 +115,23 @@ export class Home implements OnInit {
     this.loading = true;
     this.error = '';
 
-    this.forumService.getPosts(this.searchText || undefined).subscribe({
+    this.forumService.getPosts({
+      search: this.searchText || undefined,
+      categoryId: this.selectedCategory || undefined,
+      page: this.page,
+      pageSize: this.pageSize
+    }).subscribe({
 
-      next: (posts) => {
-        this.posts = posts;
+      next: (result) => {
+        // strona zniknęła, bo w międzyczasie ubyło postów – przechodzimy na ostatnią
+        if (result.items.length === 0 && this.page > 1 && result.totalCount > 0) {
+          this.page = Math.ceil(result.totalCount / this.pageSize);
+          this.loadPosts();
+          return;
+        }
+
+        this.posts = result.items;
+        this.totalCount = result.totalCount;
         this.loading = false;
 
         this.cdr.markForCheck();
@@ -117,6 +139,7 @@ export class Home implements OnInit {
 
       error: (err) => {
         this.posts = [];
+        this.totalCount = 0;
         this.loading = false;
 
         if (err.status === 0) {
@@ -162,27 +185,41 @@ export class Home implements OnInit {
   }
 
   // =====================================
-  // FILTROWANIE PO KATEGORII
-  // (wyszukiwanie tekstowe robi już serwer)
+  // WYBÓR KATEGORII
+  // (filtruje serwer – inaczej filtr działałby tylko na bieżącej stronie)
   // =====================================
 
-  get filteredPosts(): ForumPost[] {
-    if (!this.selectedCategory) {
-      return this.posts;
-    }
-
-    return this.posts.filter(
-      post => post.category === this.selectedCategory
-    );
+  selectCategory(categoryId: string): void {
+    this.selectedCategory = categoryId;
+    this.page = 1;
+    this.loadPosts();
   }
 
   // =====================================
-  // WYBÓR KATEGORII
+  // STRONY LISTY
   // =====================================
 
-  selectCategory(category: string): void {
-    this.selectedCategory = category;
-    this.cdr.markForCheck();
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalCount / this.pageSize));
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.page) {
+      return;
+    }
+
+    this.page = page;
+    this.loadPosts();
+  }
+
+  changePageSize(size: number): void {
+    if (!this.pageSizes.includes(size)) {
+      return;
+    }
+
+    this.pageSize = size;
+    this.page = 1;
+    this.loadPosts();
   }
 
   // =====================================
@@ -191,6 +228,7 @@ export class Home implements OnInit {
 
   search(value: string): void {
     this.searchText = value.trim();
+    this.page = 1;
     this.loadPosts();
   }
 

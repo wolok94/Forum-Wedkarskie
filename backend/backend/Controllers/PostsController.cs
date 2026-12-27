@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using backend.Data;
@@ -13,10 +14,21 @@ namespace backend.Controllers;
 [Route("api/posts")]
 public class PostsController(ForumDbContext db) : ControllerBase
 {
+    private const int ListExcerptLength = 300;   // strona główna i tak skraca treść do 160 znaków
+    public static readonly int[] PageSizes = [10, 20, 50];
+
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> GetPosts([FromQuery] string? search)
+    // Lista jest dzielona na strony (raport bezpieczeństwa F-02): bez tego jedno żądanie zwracało wszystkie posty.
+    // Kategoria jest filtrowana tutaj, a nie we frontendzie – inaczej filtr działałby tylko na bieżącej stronie.
+    public async Task<IActionResult> GetPosts([FromQuery] string? search, [FromQuery] Guid? categoryId = null,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
     {
+        if (page < 1)
+            return BadRequest(new { message = "Numer strony musi być większy od zera." });
+        if (!PageSizes.Contains(pageSize))
+            return BadRequest(new { message = "Liczba postów na stronę może wynosić 10, 20 albo 50." });
+
         var me = CurrentUserId();
 
         var query = db.Posts
@@ -33,14 +45,23 @@ public class PostsController(ForumDbContext db) : ControllerBase
                 Regex.IsMatch(p.Content, pattern));
         }
 
+        if (categoryId is { } category)
+            query = query.Where(p => p.CategoryId == category);
+
+        var totalCount = await query.CountAsync();
+
         var posts = await query
             .OrderByDescending(p => p.IsPinned)
             .ThenByDescending(p => p.CreatedAt)
+            .ThenBy(p => p.Id)   // stała kolejność postów z tą samą datą – żaden nie przeskoczy między stronami
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(p => new
             {
                 p.Id,
                 p.Title,
-                p.Content,
+                // lista pokazuje tylko początek treści, więc nie wysyłamy całych postów
+                Content = p.Content.Length > ListExcerptLength ? p.Content.Substring(0, ListExcerptLength) : p.Content,
                 p.CreatedAt,
                 p.IsPinned,
                 p.IsLocked,
@@ -60,7 +81,7 @@ public class PostsController(ForumDbContext db) : ControllerBase
             })
             .ToListAsync();
 
-        return Ok(posts);
+        return Ok(new { items = posts, totalCount, page, pageSize });
     }
 
     [HttpGet("{id:guid}")]
@@ -130,6 +151,7 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
     [HttpPost]
     [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Write)]
     public async Task<IActionResult> CreatePost([FromBody] CreatePostRequest request)
     {
         var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -150,6 +172,11 @@ public class PostsController(ForumDbContext db) : ControllerBase
         if (string.IsNullOrWhiteSpace(request.Content))
         {
             return BadRequest(new { message = "Podaj treść posta." });
+        }
+
+        if (request.Content.Trim().Length > CreatePostRequest.MaxContentLength)
+        {
+            return BadRequest(new { message = $"Treść posta może mieć maksymalnie {CreatePostRequest.MaxContentLength} znaków." });
         }
 
         var categoryExists = await db.Categories
@@ -208,6 +235,9 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
 public class CreatePostRequest
 {
+    // bez limitu jeden użytkownik mógłby zapychać bazę i spowalniać listę postów (raport bezpieczeństwa F-02)
+    public const int MaxContentLength = 10_000;
+
     public string Title { get; set; } = string.Empty;
     public string Content { get; set; } = string.Empty;
     public Guid CategoryId { get; set; }

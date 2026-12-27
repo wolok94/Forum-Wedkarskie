@@ -51,6 +51,14 @@ export class Moderator {
 
   cancel() { this.selected.set(null); }
 
+  // te same zasady co na serwerze: moderator cofa kary tylko zwykłym użytkownikom,
+  // administrator także moderatorom; nikt nie cofa kary samemu sobie
+  canRevoke(user: ModerationUser): boolean {
+    const me = this.auth.user();
+    if (!me || user.id === me.userId) return false;
+    return user.role === 'user' || (me.role === 'admin' && user.role === 'moderator');
+  }
+
   submit() {
     const user = this.selected();
     if (!user) return;

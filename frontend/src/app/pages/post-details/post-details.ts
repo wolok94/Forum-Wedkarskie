@@ -271,6 +271,15 @@ export class PostDetails implements OnInit {
       return;
     }
 
+    if (content.length > 2000) {
+
+      this.commentError =
+        'Komentarz może mieć maksymalnie 2000 znaków.';
+
+      this.cdr.markForCheck();
+      return;
+    }
+
     this.submitting = true;
     this.cdr.markForCheck();
 

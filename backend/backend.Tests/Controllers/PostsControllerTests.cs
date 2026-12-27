@@ -47,6 +47,56 @@ public class PostsControllerTests : DatabaseTest
         Assert.Equal(expected, (await Controller().GetPosts(search)).Column("title"));
     }
 
+    // ===== strony listy (raport bezpieczeństwa F-02) =====
+
+    [Fact]
+    public async Task GetPosts_SplitsListIntoPages_WithoutRepeatingOrSkippingPosts()
+    {
+        var author = await AddUserAsync();
+        var sameTime = DateTime.UtcNow;   // ta sama data: kolejność musi i tak być stała
+        for (var i = 0; i < 25; i++)
+            await AddPostAsync(author, title: $"post{i}", createdAt: i < 10 ? sameTime : sameTime.AddMinutes(-i));
+
+        var pages = new List<string>();
+        for (var page = 1; page <= 3; page++)
+        {
+            var result = await Controller().GetPosts(null, page: page, pageSize: 10);
+            Assert.Equal(25, result.Body().GetProperty("totalCount").GetInt32());
+            pages.AddRange(result.Column("title"));
+        }
+
+        Assert.Equal(25, pages.Count);
+        Assert.Equal(25, pages.Distinct().Count());
+        Assert.Empty((await Controller().GetPosts(null, page: 4)).Column("title"));
+    }
+
+    [Theory]
+    [InlineData(1, 10, 200)]
+    [InlineData(1, 20, 200)]
+    [InlineData(1, 50, 200)]
+    [InlineData(1, 1000, 400)]
+    [InlineData(1, 0, 400)]
+    [InlineData(0, 10, 400)]
+    public async Task GetPosts_AllowsOnly10_20Or50PostsPerPage(int page, int pageSize, int expectedStatus)
+    {
+        Assert.Equal(expectedStatus, (await Controller().GetPosts(null, page: page, pageSize: pageSize)).Status());
+    }
+
+    [Fact]
+    public async Task GetPosts_FiltersByCategoryBeforeSplittingIntoPages()
+    {
+        var author = await AddUserAsync();
+        var spinning = await AddCategoryAsync("Spinning");
+        var other = await AddCategoryAsync("Inne");
+        for (var i = 0; i < 12; i++)
+            await AddPostAsync(author, i % 2 == 0 ? spinning : other, title: $"post{i}");
+
+        var result = await Controller().GetPosts(null, categoryId: spinning.Id, pageSize: 10);
+
+        Assert.Equal(6, result.Body().GetProperty("totalCount").GetInt32());
+        Assert.Equal(6, result.Column("title").Length);
+    }
+
     [Fact]
     public async Task GetPosts_BlankSearch_ReturnsEverything()
     {
@@ -146,6 +196,29 @@ public class PostsControllerTests : DatabaseTest
             .CreatePost(new() { Title = new string('a', length), Content = "Treść", CategoryId = category.Id });
 
         Assert.Equal(expectedStatus, result.Status());
+    }
+
+    [Theory]
+    [InlineData(10_000, 201)]
+    [InlineData(10_001, 400)]
+    public async Task CreatePost_LimitsContentTo10000Characters(int length, int expectedStatus)
+    {
+        var category = await AddCategoryAsync();
+
+        var result = await Controller(await AddUserAsync())
+            .CreatePost(new() { Title = "Tytuł", Content = new string('a', length), CategoryId = category.Id });
+
+        Assert.Equal(expectedStatus, result.Status());
+    }
+
+    [Fact]
+    public async Task GetPosts_SendsOnlyBeginningOfLongContent_ButSearchesWholeContent()
+    {
+        await AddPostAsync(await AddUserAsync(), content: new string('a', 1000) + " szczupak");
+
+        var content = (string)(await Controller().GetPosts("szczupak")).Column("content").Single()!;
+
+        Assert.Equal(new string('a', 300), content);
     }
 
     [Fact]

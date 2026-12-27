@@ -25,4 +25,4 @@ public record ModerationUserDto(
 
 public record SanctionHistoryDto(
     Guid Id, string TypeName, string Kind, string Reason, string IssuedBy,
-    DateTime StartsAt, DateTime? ExpiresAt, DateTime? RevokedAt);
+    DateTime StartsAt, DateTime? ExpiresAt, DateTime? RevokedAt, string? RevokedBy);

@@ -123,11 +123,12 @@ public class SessionService(ForumDbContext db, ITokenService tokens, IConfigurat
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, now));
     }
 
-    public Task<bool> IsActiveAsync(string jti)
+    public Task<bool> IsActiveAsync(string jti, Guid userId, string role)
     {
         var now = DateTime.UtcNow;
         return db.UserSessions.AsNoTracking()
-            .AnyAsync(s => s.Jti == jti && s.RevokedAt == null && s.ExpiresAt > now);
+            .AnyAsync(s => s.Jti == jti && s.UserId == userId && s.RevokedAt == null && s.ExpiresAt > now
+                           && s.User.DeletedAt == null && s.User.Role.Name == role);
     }
 
     private SessionTokens Issue(UserSession session, string secret, Guid userId, string username, string role)
