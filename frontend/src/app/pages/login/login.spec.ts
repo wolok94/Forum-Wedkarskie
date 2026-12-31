@@ -146,4 +146,70 @@ describe('Login', () => {
     expect(login.resendIn()).toBe(25);
     expect(login.error()).toBe('Odczekaj');
   });
+
+  it('przycina spacje w kodzie przed wysłaniem', async () => {
+    const fixture = await goToCodeStep();
+
+    fixture.componentInstance.code = ' 123456 ';
+    fixture.componentInstance.submitCode();
+    const request = respond('POST', '/api/auth/login/2fa', authResponse());
+    await fixture.whenStable();
+
+    expect(request.body).toEqual({ challengeId: 'ch1', code: '123456' });
+  });
+
+  it('moderator logujący się kodem trafia na /moderator', async () => {
+    const fixture = await goToCodeStep();
+
+    fixture.componentInstance.code = '123456';
+    fixture.componentInstance.submitCode();
+    respond('POST', '/api/auth/login/2fa', authResponse({ role: 'moderator' }));
+    await fixture.whenStable();
+
+    expect(currentUrl()).toBe('/moderator');
+  });
+
+  it('bez treści błędu z serwera pokazuje komunikat domyślny', async () => {
+    const fixture = await submitPassword();
+
+    respond('POST', '/api/auth/login', null, 500);
+    await fixture.whenStable();
+
+    expect(text(fixture)).toContain('Nie udało się zalogować.');
+    expect(TestBed.inject(AuthStore).isLoggedIn()).toBe(false);
+  });
+
+  it('po HTTP 429 bez czasu nie uruchamia odliczania', () => {
+    const login = TestBed.createComponent(Login).componentInstance;
+
+    login.submit();
+    respond('POST', '/api/auth/login', { error: 'Odczekaj' }, 429);
+
+    expect(login.resendIn()).toBe(0);
+    expect(login.error()).toBe('Odczekaj');
+  });
+
+  it('ponowna próba czyści poprzedni błąd', async () => {
+    const fixture = await submitPassword();
+    respond('POST', '/api/auth/login', { error: 'Nieprawidłowy login lub hasło.' }, 401);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.error()).not.toBe('');
+
+    await click(fixture, 'Zaloguj');
+
+    expect(fixture.componentInstance.error()).toBe('');
+    respond('POST', '/api/auth/login', authResponse());
+    await fixture.whenStable();
+  });
+
+  it('"Wyślij ponownie" nic nie robi, gdy trwa wysyłanie', () => {
+    vi.useFakeTimers();
+    const login = TestBed.createComponent(Login).componentInstance;
+
+    login.submit();
+    login.resendCode();
+    respond('POST', '/api/auth/login', challenge);
+
+    expect(login.loading()).toBe(false);
+  });
 });

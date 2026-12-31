@@ -64,4 +64,33 @@ describe('Register', () => {
     for (const message of messages) expect(text(fixture)).toContain(message);
     expect(button(fixture, 'Utwórz konto').disabled).toBe(false);
   });
+
+  it('blokuje przycisk na czas wysyłania', async () => {
+    const fixture = await submit();
+    expect(button(fixture, 'Utwórz konto').disabled).toBe(true);
+
+    respond('POST', '/api/auth/register', authResponse());
+    await fixture.whenStable();
+  });
+
+  it('po poprawieniu hasła usuwa błąd o niezgodności', async () => {
+    const fixture = await submit('Inne1234');
+    expect(text(fixture)).toContain('Hasła nie są takie same.');
+
+    await type(fixture, '[name=confirmPassword]', 'Haslo123');
+    await click(fixture, 'Utwórz konto');
+
+    expect(text(fixture)).not.toContain('Hasła nie są takie same.');
+    respond('POST', '/api/auth/register', authResponse());
+    await fixture.whenStable();
+  });
+
+  it('po błędzie serwera użytkownik nie jest zalogowany', async () => {
+    const fixture = await submit();
+
+    respond('POST', '/api/auth/register', { error: 'Konto z tym adresem e-mail już istnieje.' }, 409);
+    await fixture.whenStable();
+
+    expect(TestBed.inject(AuthStore).isLoggedIn()).toBe(false);
+  });
 });
