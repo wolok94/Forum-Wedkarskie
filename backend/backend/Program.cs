@@ -14,7 +14,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
-        o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+    {
+        o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        o.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter());
+    });
 
 // OpenAPI + obsługa tokena JWT (przycisk "Authorize" w Swaggerze)
 builder.Services.AddOpenApi(o =>
@@ -85,12 +88,15 @@ builder.Services.AddCors(o => o.AddPolicy("Frontend", p =>
 
 var app = builder.Build();  
 
-// This thing uses the /Data/DatabaseSeeder.cs class in order to fill the database with test data.
+// Kategorie i rodzaje sankcji są potrzebne zawsze: bez nich nie da się dodać posta ani nałożyć kary.
+// Dane przykładowe (konta ze znanymi hasłami, posty) dodajemy tylko w Development
+// albo na wyraźne życzenie: SeedDemoData=true (tak robi compose.yaml).
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ForumDbContext>();
     db.Database.Migrate();
-    if (app.Environment.IsDevelopment())
+    await DatabaseSeeder.SeedReferenceDataAsync(db);
+    if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("SeedDemoData"))
         await DatabaseSeeder.SeedAsync(db);
 }
 

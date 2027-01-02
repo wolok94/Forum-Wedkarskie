@@ -232,6 +232,37 @@ public class ApiTests(ForumApiFactory api) : IClassFixture<ForumApiFactory>
     }
 
     [Fact]
+    public async Task Report_WithoutReason_IsRejected()
+    {
+        var (client, _) = await api.SignedInClientAsync(Role.UserId);
+
+        var response = await client.PostAsJsonAsync("/api/reports", new { postId = AnyId });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+        Assert.True(errors.TryGetProperty("Reason", out _));
+    }
+
+    // Testy działają poza Development, tak jak Docker: kategorie muszą być od razu po starcie.
+    // Data odczytana z bazy musi mieć "Z", inaczej przeglądarka bierze ją za czas lokalny.
+    [Fact]
+    public async Task FreshDatabase_HasCategories_AndDatesAreMarkedAsUtc()
+    {
+        var (client, _) = await api.SignedInClientAsync(Role.UserId);
+        var categories = await client.GetFromJsonAsync<JsonElement>("/api/posts/categories");
+        Assert.NotEqual(0, categories.GetArrayLength());
+
+        var created = await client.PostAsJsonAsync("/api/posts",
+            new { title = "Data", content = "Treść", categoryId = categories[0].GetProperty("id").GetGuid() });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var createdAt = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("createdAt").GetString();
+
+        var post = await client.GetFromJsonAsync<JsonElement>(created.Headers.Location);
+        Assert.EndsWith("Z", createdAt);
+        Assert.Equal(createdAt, post.GetProperty("createdAt").GetString());
+    }
+
+    [Fact]
     public async Task Migrations_CreateWorkingDatabase() =>
         Assert.Empty(await api.WithDbAsync(async db => await db.Database.GetPendingMigrationsAsync()));
 }

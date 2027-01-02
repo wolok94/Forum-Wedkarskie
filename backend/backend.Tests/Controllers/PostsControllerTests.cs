@@ -70,6 +70,22 @@ public class PostsControllerTests : DatabaseTest
         Assert.Empty((await Controller().GetPosts(null, page: 4)).Column("title"));
     }
 
+    // (page - 1) * pageSize nie mieści się w int; wcześniej zamiast pustej listy wracały pierwsze posty
+    [Theory]
+    [InlineData(int.MaxValue, 10)]
+    [InlineData(int.MaxValue, 50)]
+    [InlineData(100_000_000, 50)]
+    public async Task GetPosts_ReturnsEmptyListForHugePageNumber(int page, int pageSize)
+    {
+        await AddPostAsync(await AddUserAsync());
+
+        var result = await Controller().GetPosts(null, page: page, pageSize: pageSize);
+
+        Assert.Equal(200, result.Status());
+        Assert.Empty(result.Column("title"));
+        Assert.Equal(1, result.Body().GetProperty("totalCount").GetInt32());
+    }
+
     [Theory]
     [InlineData(1, 10, 200)]
     [InlineData(1, 20, 200)]

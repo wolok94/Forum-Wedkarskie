@@ -33,7 +33,7 @@ public class ReportService(ForumDbContext db) : IReportService
             ReporterId = reporterId,
             PostId = request.PostId,
             CommentId = request.CommentId,
-            Reason = request.Reason,
+            Reason = request.Reason!.Value,   // brak powodu odrzuca walidacja żądania
             Description = request.Description?.Trim(),
             Status = ReportStatus.Pending,
             CreatedAt = DateTime.UtcNow

@@ -48,6 +48,21 @@ public class DatabaseTests : DatabaseTest
         Assert.Equal(45, (await NewDb().SecurityEvents.SingleAsync()).IpAddress.Length);
     }
 
+    // W Dockerze (Production) brakowało kategorii i rodzajów sankcji, więc nie dało się dodać posta ani nałożyć kary.
+    [Fact]
+    public async Task ReferenceData_AddsCategoriesAndSanctionTypesOnce_WithoutAnyAccounts()
+    {
+        await DatabaseSeeder.SeedReferenceDataAsync(NewDb());
+        var (categories, types) = (await NewDb().Categories.CountAsync(), await NewDb().SanctionTypes.CountAsync());
+        Assert.True(categories > 0 && types > 0);
+        Assert.Equal(0, await NewDb().Users.CountAsync());
+
+        await DatabaseSeeder.SeedReferenceDataAsync(NewDb());
+
+        Assert.Equal((categories, types),
+            (await NewDb().Categories.CountAsync(), await NewDb().SanctionTypes.CountAsync()));
+    }
+
     [Fact]
     public async Task Seeder_FillsEmptyDatabase_AndDoesNothingSecondTime()
     {

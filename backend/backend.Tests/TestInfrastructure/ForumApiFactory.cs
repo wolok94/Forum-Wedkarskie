@@ -32,7 +32,7 @@ public class ForumApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         _connection.Open();
-        builder.UseEnvironment("Testing");   // inne niż Development -> bez danych z DatabaseSeeder
+        builder.UseEnvironment("Testing");   // inne niż Development -> bez danych przykładowych z DatabaseSeeder
         builder.UseSetting("Jwt:Key", JwtKey);
         // wszystkie testy API idą z jednego adresu IP – limity sprawdza osobny test z niskimi wartościami
         builder.UseSetting("RateLimits:AuthPerMinute", "100000");

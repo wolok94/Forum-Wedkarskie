@@ -70,16 +70,28 @@ public static class DatabaseSeeder
     private static readonly Guid PostWspomnienia = Id(GPost, 11);
     private static readonly Guid PostSezon = Id(GPost, 12);
 
+    // Dane, bez których forum nie działa. Uruchamiane w każdym środowisku, uzupełnia tylko puste tabele.
+    public static async Task SeedReferenceDataAsync(ForumDbContext db)
+    {
+        if (!await db.SanctionTypes.AnyAsync())
+            db.SanctionTypes.AddRange(BuildSanctionTypes());
+        if (!await db.Categories.AnyAsync())
+            db.Categories.AddRange(BuildCategories());
+
+        await db.SaveChangesAsync();
+    }
+
+    // Dane przykładowe: konta, posty, komentarze itd. Tylko do bazy bez użytkowników.
     public static async Task SeedAsync(ForumDbContext db)
     {
         if (await db.Users.AnyAsync())
             return;
 
+        await SeedReferenceDataAsync(db);
+
         var now = DateTime.UtcNow;
 
         db.Users.AddRange(BuildUsers(now));
-        db.SanctionTypes.AddRange(BuildSanctionTypes());
-        db.Categories.AddRange(BuildCategories());
         db.Tags.AddRange(BuildTags());
         db.UserSanctions.AddRange(BuildSanctions(now));
         db.Posts.AddRange(BuildPosts(now));

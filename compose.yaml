@@ -5,15 +5,18 @@ services:
       # Klucz podpisujący tokeny logowania. Nie wpisuj go tutaj: ustaw JWT_KEY w pliku .env obok tego pliku
       # (.env jest w .gitignore), np. JWT_KEY= i wynik polecenia: openssl rand -base64 48
       Jwt__Key: ${JWT_KEY:?Ustaw JWT_KEY w pliku .env - instrukcja w compose.yaml}
+      # Dane przykładowe przy pierwszym starcie z pustą bazą. Hasła tych kont są znane, dlatego porty poniżej
+      # są otwarte tylko dla tego komputera (127.0.0.1).
+      SeedDemoData: "true"
     ports:
-      - "5211:8080"
+      - "127.0.0.1:5211:8080"
     volumes:
       - forum-data:/data
 
   frontend:
     build: ./frontend
     ports:
-      - "4200:80"
+      - "127.0.0.1:4200:80"
     depends_on:
       - backend
 

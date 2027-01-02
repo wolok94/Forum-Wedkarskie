@@ -95,11 +95,18 @@ public class RequestValidationTests
     [Fact]
     public void Report_MustPointToExactlyOneTarget()
     {
-        Assert.Empty(Errors(new CreateReportRequest { PostId = Guid.NewGuid() }));
-        Assert.Empty(Errors(new CreateReportRequest { CommentId = Guid.NewGuid() }));
-        Assert.NotEmpty(Errors(new CreateReportRequest()));
-        Assert.NotEmpty(Errors(new CreateReportRequest { PostId = Guid.NewGuid(), CommentId = Guid.NewGuid() }));
+        Assert.Empty(Errors(new CreateReportRequest { PostId = Guid.NewGuid(), Reason = ReportReason.Spam }));
+        Assert.Empty(Errors(new CreateReportRequest { CommentId = Guid.NewGuid(), Reason = ReportReason.Spam }));
+        Assert.NotEmpty(Errors(new CreateReportRequest { Reason = ReportReason.Spam }));
+        Assert.NotEmpty(Errors(new CreateReportRequest
+        {
+            PostId = Guid.NewGuid(), CommentId = Guid.NewGuid(), Reason = ReportReason.Spam
+        }));
     }
+
+    [Fact]
+    public void Report_RequiresReason() =>
+        Assert.Equal(["Reason"], Errors(new CreateReportRequest { PostId = Guid.NewGuid() }));
 
     [Theory]
     [InlineData(ReportReason.Spam, null, true)]

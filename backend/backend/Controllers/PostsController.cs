@@ -50,11 +50,17 @@ public class PostsController(ForumDbContext db) : ControllerBase
 
         var totalCount = await query.CountAsync();
 
+        // Liczone jako long: przy bardzo dużym numerze strony (page - 1) * pageSize nie mieści się w int,
+        // wychodziła liczba ujemna i zamiast pustej listy wracały pierwsze posty.
+        var skip = (long)(page - 1) * pageSize;
+        if (skip >= totalCount)
+            return Ok(new { items = Array.Empty<object>(), totalCount, page, pageSize });
+
         var posts = await query
             .OrderByDescending(p => p.IsPinned)
             .ThenByDescending(p => p.CreatedAt)
             .ThenBy(p => p.Id)   // stała kolejność postów z tą samą datą – żaden nie przeskoczy między stronami
-            .Skip((page - 1) * pageSize)
+            .Skip((int)skip)
             .Take(pageSize)
             .Select(p => new
             {
